@@ -13,12 +13,17 @@ This patch release fixes the test failure reported by Prof. Ripley on
 
 ## Test environments
 
-* local macOS (aarch64-apple-darwin), R 4.6.2: 0 errors, 0 warnings, 0 notes
-* R-hub v2 (GitHub Actions): nold, Linux, macOS and Windows on R-devel
+* local macOS (aarch64-apple-darwin), R 4.6.2: 0 errors, 0 warnings, 1 note
+  (Days since last update: 3, explained below)
+* R-hub v2 (GitHub Actions, commit 92bdbe4): nold (R-devel 2026-11-26
+  r90998), Linux, macOS arm64 and Windows on R-devel: Status OK on all four.
+  On nold the three bit-identity tests are skipped and all other tests pass.
 
 ## R CMD check results
 
-0 errors | 0 warnings | 0 notes
+0 errors | 0 warnings | 1 note
+
+* Days since last update: 3. See the last paragraph.
 
 ## Reverse dependencies
 

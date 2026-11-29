@@ -18,6 +18,8 @@ This patch release fixes the test failure reported by Prof. Ripley on
 * R-hub v2 (GitHub Actions, commit 92bdbe4): nold (R-devel 2026-11-26
   r90998), Linux, macOS arm64 and Windows on R-devel: Status OK on all four.
   On nold the three bit-identity tests are skipped and all other tests pass.
+* win-builder R-devel (2026-11-17 r90926 ucrt): 1 NOTE (Days since last
+  update), check time 282 s
 
 ## R CMD check results
 

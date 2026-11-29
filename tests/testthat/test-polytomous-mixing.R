@@ -142,12 +142,16 @@ test_that("M2() counts the estimated class weights", {
   D <- m2_delta_shared(expand(FRP), idx, ncat, field_hat, w = w, A = A)
   h <- 1e-6
   num <- NULL
-  for (f in 1:2) for (qq in 1:2) for (cc in 1:3) {
-    Fp <- FRP
-    Fp[f, cc, qq] <- Fp[f, cc, qq] + h
-    Fm <- FRP
-    Fm[f, cc, qq] <- Fm[f, cc, qq] - h
-    num <- cbind(num, (marg(Fp, w) - marg(Fm, w)) / (2 * h))
+  for (f in 1:2) {
+    for (qq in 1:2) {
+      for (cc in 1:3) {
+        Fp <- FRP
+        Fp[f, cc, qq] <- Fp[f, cc, qq] + h
+        Fm <- FRP
+        Fm[f, cc, qq] <- Fm[f, cc, qq] - h
+        num <- cbind(num, (marg(Fp, w) - marg(Fm, w)) / (2 * h))
+      }
+    }
   }
   for (cc in 1:2) {
     wp <- w

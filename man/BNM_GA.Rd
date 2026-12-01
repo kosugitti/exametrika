@@ -82,6 +82,12 @@ This function generates a DAG from data using a genetic algorithm.
 Depending on the size of the data and the settings, the computation may
 take a significant amount of computational time. For details on the
 settings or algorithm, see Shojima(2022), section 8.5
+
+\code{\link[=BNM_exact]{BNM_exact()}} searches the same space (edges from earlier to later items in
+the correct-response-rate order, at most \code{maxParents} parents per item)
+exhaustively and returns the DAG with the smallest BIC in it, without random
+numbers and usually faster. Prefer it unless the genetic search itself is of
+interest.
 }
 \examples{
 \donttest{
@@ -97,4 +103,7 @@ BNM_GA(J5S10,
   elitism = 2 # Keep 2 best solutions in each generation
 )
 }
+}
+\seealso{
+\code{\link[=BNM_exact]{BNM_exact()}}
 }

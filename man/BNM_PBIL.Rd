@@ -86,6 +86,11 @@ the genetic algorithm framework. Instead of learning the adjacency matrix
 itself, the 'genes of genes' that generate the adjacency matrix are updated
 with each generation. For more details, please refer to Fukuda(2014) and Section
 8.5.2 of the text(Shojima,2022).
+
+\code{\link[=BNM_exact]{BNM_exact()}} searches the same space exhaustively and returns the DAG with
+the smallest BIC in it. PBIL updates the probability of each edge
+separately, so it cannot learn that two candidate parents of the same item
+substitute for each other, and it often stops short of that optimum.
 }
 \examples{
 \donttest{
@@ -105,4 +110,7 @@ BNM_PBIL(J5S10,
 Fukuda, S., Yamanaka, Y., & Yoshihiro, T. (2014). A Probability-based evolutionary
 algorithm with mutations to learn Bayesian networks. International Journal of Artificial
 Intelligence and Interactive Multimedia, 3, 7-13. DOI: 10.9781/ijimai.2014.311
+}
+\seealso{
+\code{\link[=BNM_exact]{BNM_exact()}}
 }

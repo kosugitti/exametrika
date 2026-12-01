@@ -6,6 +6,13 @@
 #' Depending on the size of the data and the settings, the computation may
 #' take a significant amount of computational time. For details on the
 #' settings or algorithm, see Shojima(2022), section 8.5
+#'
+#' [BNM_exact()] searches the same space (edges from earlier to later items in
+#' the correct-response-rate order, at most `maxParents` parents per item)
+#' exhaustively and returns the DAG with the smallest BIC in it, without random
+#' numbers and usually faster. Prefer it unless the genetic search itself is of
+#' interest.
+#' @seealso [BNM_exact()]
 #' @param U U is either a data class of exametrika, or raw data. When raw data is given,
 #' it is converted to the exametrika class with the [dataFormat] function.
 #' @param Z Z is a missing indicator matrix of the type matrix or data.frame
@@ -251,6 +258,12 @@ BNM_GA <- function(U, na = NULL, Z = NULL, w = NULL,
 #' itself, the 'genes of genes' that generate the adjacency matrix are updated
 #' with each generation. For more details, please refer to Fukuda(2014) and Section
 #' 8.5.2 of the text(Shojima,2022).
+#'
+#' [BNM_exact()] searches the same space exhaustively and returns the DAG with
+#' the smallest BIC in it. PBIL updates the probability of each edge
+#' separately, so it cannot learn that two candidate parents of the same item
+#' substitute for each other, and it often stops short of that optimum.
+#' @seealso [BNM_exact()]
 #' @param U U is either a data class of exametrika, or raw data. When raw data is given,
 #' it is converted to the exametrika class with the [dataFormat] function.
 #' @param Z Z is a missing indicator matrix of the type matrix or data.frame

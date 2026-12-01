@@ -1,3 +1,44 @@
+# exametrika 2.4.0 (development)
+
+## New: `BNM_exact()`, exact structure learning for BNM
+
+`BNM_exact()` returns the DAG with the smallest BIC among all DAGs whose edges
+point from earlier to later items in an item order, with at most `maxParents`
+parents per item. This is the space `BNM_GA()` and `BNM_PBIL()` explore by
+random search. The BIC of a BNM is a sum of item-wise terms, each depending
+only on the item and its parents, and parents taken from earlier items can
+never form a cycle; so trying every parent set of every item and keeping the
+item-wise best gives the exact optimum. No random numbers are involved.
+
+* The number of parent sets is `J + choose(J, 2) + choose(J, 3)` for the
+  default `maxParents = 2` (20,875 for 50 items) and grows with one more
+  binomial term per extra parent; each costs one pass over the data. On the
+  PHQ-9 data of Su et al. (2024) (9 items, 24,292 respondents) the search takes
+  well under a second for any `maxParents`; `BNM_GA()` with 50 individuals and
+  200 generations reached the same DAG, `BNM_PBIL()` did not (BIC about 2,150
+  higher with `maxParents = 2`).
+* `order` sets the item order (labels or column numbers); the default is the
+  correct response rate, as in `BNM_GA()`/`BNM_PBIL()`. `precedence` adds
+  pairwise constraints ("this item before that one") on top of the base order,
+  which is changed as little as possible; contradictory constraints are an
+  error.
+* `n_alt` returns the best `n_alt` parent sets per item with their BIC
+  difference from the best (`alternatives`); the difference is exactly the
+  rise in total BIC if only that item's parents were swapped.
+* The result is the `BNM()` fit of the selected DAG, with `item_order`,
+  `maxParents`, `n_sets` and `alternatives` added.
+* The help pages of `BNM_GA()` and `BNM_PBIL()` now point to `BNM_exact()`.
+
+## Bug fix
+
+* With missing responses, the BIC that `BNM_GA()`, `BNM_PBIL()` and
+  `LDLRA_PBIL()` compute for each candidate (and show with `verbose = TRUE`)
+  differed from the BIC `BNM()` reports for the same graph: the benchmark
+  model counted missing cells as incorrect responses, while `TestFit()` leaves
+  them out. The benchmark now counts only observed responses, as `TestFit()`
+  does. The difference was a constant that depends on the data only, so the
+  selected graphs do not change; without missing responses nothing changes.
+
 # exametrika 2.3.1
 
 ## Tests

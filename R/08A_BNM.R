@@ -116,15 +116,17 @@ BNM_bench_stats <- function(U, Z) {
   const <- exp(-nitem)
   total <- rowSums(Z * U)
   totalList <- sort(unique(total))
-  totalDist <- as.vector(table(total))
   ntotal <- length(totalList)
   MsG <- matrix(0, ncol = nobs, nrow = ntotal)
   for (i in 1:nobs) {
     MsG[which(total[i] == totalList), i] <- 1
   }
   U1gj <- MsG %*% (Z * U)
-  U0gj <- replicate(nitem, totalDist, simplify = "matrix") - U1gj
-  PjG <- U1gj / totalDist
+  # Count only observed incorrect responses, as TestFit() does. The old
+  # "group size - correct" counted missing cells as incorrect, so with missing
+  # data ell_B (a data-only constant) differed from BNM()'s (2.4.0).
+  U0gj <- MsG %*% (Z * (1 - U))
+  PjG <- ifelse(U1gj + U0gj > 0, U1gj / (U1gj + U0gj), 0)
   ell_B <- sum(colSums(U1gj * log(PjG + const) + U0gj * log(1 - PjG + const)))
   return(list(ell_B = ell_B, bench_nparm = ntotal * nitem))
 }

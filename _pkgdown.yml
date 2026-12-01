@@ -126,6 +126,7 @@ reference:
     desc: Network models and structure learning
     contents:
     - BNM
+    - BNM_exact
     - BNM_GA
     - BNM_PBIL
 

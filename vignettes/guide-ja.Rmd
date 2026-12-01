@@ -403,6 +403,23 @@ BNM_PBIL(J5S10,
 )
 ```
 
+#### 厳密解による構造学習
+
+`BNM_GA()` と `BNM_PBIL()` は，正答率の順に並べた項目の「前から後ろへ」向かう辺だけからなる DAG を乱数で探します。`BNM_exact()` は同じ範囲を総当たりで探し，その中で BIC が最小の DAG を返します。BIC は項目ごとの項(その項目と親だけで決まる)の和に分かれるので，項目ごとに最良の親の組を選べば全体の最良になります。乱数は使いません。
+
+```{r model-exact-bnm, eval=FALSE}
+BNM_exact(J5S10, maxParents = 2)
+```
+
+辺の向きはデータからではなく項目の並び順から決まります。`order` で並び順そのものを，`precedence` で「この項目はあの項目より前」という制約だけを与えられます。`n_alt` を 2 以上にすると，項目ごとに次点の親の組と BIC の差(`alternatives`)を返します。
+
+```{r model-exact-bnm-options, eval=FALSE}
+BNM_exact(J5S10,
+  precedence = data.frame(from = "Item02", to = "Item03"),
+  n_alt = 2
+)$alternatives
+```
+
 ### 局所依存潜在ランク分析
 
 ```{r setup-ldlra-dag, eval=FALSE}

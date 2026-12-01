@@ -53,7 +53,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>exametrika 日本語ガイド</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/kosugitti/exametrika/blob/v2.3.1/vignettes/guide-ja.Rmd" class="external-link"><code>vignettes/guide-ja.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/kosugitti/exametrika/blob/main/vignettes/guide-ja.Rmd" class="external-link"><code>vignettes/guide-ja.Rmd</code></a></small>
       <div class="d-none name"><code>guide-ja.Rmd</code></div>
     </div>
 
@@ -675,11 +675,32 @@ Model（Samejima,1969）はIRTを多値反応モデルに展開したもので�
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>, estimate <span class="op">=</span> <span class="fl">4</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
+<div class="section level4">
+<h4 id="厳密解による構造学習">厳密解による構造学習<a class="anchor" aria-label="anchor" href="#%E5%8E%B3%E5%AF%86%E8%A7%A3%E3%81%AB%E3%82%88%E3%82%8B%E6%A7%8B%E9%80%A0%E5%AD%A6%E7%BF%92"></a>
+</h4>
+<p><code><a href="../reference/BNM_GA.html">BNM_GA()</a></code> と <code><a href="../reference/BNM_PBIL.html">BNM_PBIL()</a></code>
+は，正答率の順に並べた項目の「前から後ろへ」向かう辺だけからなる DAG
+を乱数で探します。<code><a href="../reference/BNM_exact.html">BNM_exact()</a></code>
+は同じ範囲を総当たりで探し，その中で BIC が最小の DAG を返します。BIC
+は項目ごとの項(その項目と親だけで決まる)の和に分かれるので，項目ごとに最良の親の組を選べば全体の最良になります。乱数は使いません。</p>
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/BNM_exact.html">BNM_exact</a></span><span class="op">(</span><span class="va">J5S10</span>, maxParents <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<p>辺の向きはデータからではなく項目の並び順から決まります。<code>order</code>
+で並び順そのものを，<code>precedence</code>
+で「この項目はあの項目より前」という制約だけを与えられます。<code>n_alt</code>
+を 2 以上にすると，項目ごとに次点の親の組と BIC
+の差(<code>alternatives</code>)を返します。</p>
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/BNM_exact.html">BNM_exact</a></span><span class="op">(</span><span class="va">J5S10</span>,</span>
+<span>  precedence <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>from <span class="op">=</span> <span class="st">"Item02"</span>, to <span class="op">=</span> <span class="st">"Item03"</span><span class="op">)</span>,</span>
+<span>  n_alt <span class="op">=</span> <span class="fl">2</span></span>
+<span><span class="op">)</span><span class="op">$</span><span class="va">alternatives</span></span></code></pre></div>
+</div>
 </div>
 <div class="section level3">
 <h3 id="局所依存潜在ランク分析">局所依存潜在ランク分析<a class="anchor" aria-label="anchor" href="#%E5%B1%80%E6%89%80%E4%BE%9D%E5%AD%98%E6%BD%9C%E5%9C%A8%E3%83%A9%E3%83%B3%E3%82%AF%E5%88%86%E6%9E%90"></a>
 </h3>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">DAG_dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"From"</span>, <span class="st">"To"</span>, <span class="st">"Rank"</span>,</span>
 <span>  <span class="st">"Item01"</span>, <span class="st">"Item02"</span>, <span class="fl">1</span>, <span class="st">"Item04"</span>, <span class="st">"Item05"</span>, <span class="fl">1</span>,</span>
@@ -701,10 +722,10 @@ Model（Samejima,1969）はIRTを多値反応モデルに展開したもので�
 <span></span>
 <span><span class="va">edgeFile</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".csv"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.csv</a></span><span class="op">(</span><span class="va">DAG_dat</span>, <span class="va">edgeFile</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span>, quote <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">result.LDLRA</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/LDLRA.html">LDLRA</a></span><span class="op">(</span><span class="va">J12S5000</span>, ncls <span class="op">=</span> <span class="fl">5</span>, adj_file <span class="op">=</span> <span class="va">edgeFile</span><span class="op">)</span></span>
 <span><span class="va">result.LDLRA</span></span></code></pre></div>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">result.LDLRA</span>, type <span class="op">=</span> <span class="st">"IRP"</span>, nc <span class="op">=</span> <span class="fl">4</span>, nr <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">result.LDLRA</span>, type <span class="op">=</span> <span class="st">"TRP"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">result.LDLRA</span>, type <span class="op">=</span> <span class="st">"LRD"</span><span class="op">)</span></span></code></pre></div>
@@ -712,7 +733,7 @@ Model（Samejima,1969）はIRTを多値反応モデルに展開したもので�
 <div class="section level3">
 <h3 id="局所依存バイクラスタリング">局所依存バイクラスタリング<a class="anchor" aria-label="anchor" href="#%E5%B1%80%E6%89%80%E4%BE%9D%E5%AD%98%E3%83%90%E3%82%A4%E3%82%AF%E3%83%A9%E3%82%B9%E3%82%BF%E3%83%AA%E3%83%B3%E3%82%B0"></a>
 </h3>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">conf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="fl">1</span>, <span class="fl">6</span>, <span class="fl">6</span>, <span class="fl">8</span>, <span class="fl">9</span>, <span class="fl">9</span>, <span class="fl">4</span>, <span class="fl">7</span>, <span class="fl">7</span>, <span class="fl">7</span>, <span class="fl">5</span>, <span class="fl">8</span>, <span class="fl">9</span>, <span class="fl">10</span>, <span class="fl">10</span>,</span>
 <span>  <span class="fl">9</span>, <span class="fl">9</span>, <span class="fl">10</span>, <span class="fl">10</span>, <span class="fl">10</span>, <span class="fl">2</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">3</span>, <span class="fl">5</span>, <span class="fl">5</span>, <span class="fl">6</span>, <span class="fl">9</span>, <span class="fl">9</span>, <span class="fl">10</span>,</span>
@@ -727,10 +748,10 @@ Model（Samejima,1969）はIRTを多値反応モデルに展開したもので�
 <span></span>
 <span><span class="va">edgeFile</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".csv"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.csv</a></span><span class="op">(</span><span class="va">edges_data</span>, file <span class="op">=</span> <span class="va">edgeFile</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">result.LDB</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/LDB.html">LDB</a></span><span class="op">(</span>U <span class="op">=</span> <span class="va">J35S515</span>, ncls <span class="op">=</span> <span class="fl">5</span>, conf <span class="op">=</span> <span class="va">conf</span>, adj_file <span class="op">=</span> <span class="va">edgeFile</span><span class="op">)</span></span>
 <span><span class="va">result.LDB</span></span></code></pre></div>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">result.LDB</span>, type <span class="op">=</span> <span class="st">"Array"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">result.LDB</span>, type <span class="op">=</span> <span class="st">"TRP"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">result.LDB</span>, type <span class="op">=</span> <span class="st">"LRD"</span><span class="op">)</span></span>
@@ -741,7 +762,7 @@ Model（Samejima,1969）はIRTを多値反応モデルに展開したもので�
 <div class="section level3">
 <h3 id="バイクラスターネットワークモデル">バイクラスターネットワークモデル<a class="anchor" aria-label="anchor" href="#%E3%83%90%E3%82%A4%E3%82%AF%E3%83%A9%E3%82%B9%E3%82%BF%E3%83%BC%E3%83%8D%E3%83%83%E3%83%88%E3%83%AF%E3%83%BC%E3%82%AF%E3%83%A2%E3%83%87%E3%83%AB"></a>
 </h3>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">conf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="fl">1</span>, <span class="fl">5</span>, <span class="fl">5</span>, <span class="fl">5</span>, <span class="fl">9</span>, <span class="fl">9</span>, <span class="fl">6</span>, <span class="fl">6</span>, <span class="fl">6</span>, <span class="fl">6</span>, <span class="fl">2</span>, <span class="fl">7</span>, <span class="fl">7</span>, <span class="fl">11</span>, <span class="fl">11</span>,</span>
 <span>  <span class="fl">7</span>, <span class="fl">7</span>, <span class="fl">12</span>, <span class="fl">12</span>, <span class="fl">12</span>, <span class="fl">2</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">3</span>, <span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">8</span>, <span class="fl">8</span>, <span class="fl">12</span>,</span>
@@ -756,13 +777,13 @@ Model（Samejima,1969）はIRTを多値反応モデルに展開したもので�
 <span></span>
 <span><span class="va">edgeFile</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".csv"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.csv</a></span><span class="op">(</span><span class="va">edges_data</span>, file <span class="op">=</span> <span class="va">edgeFile</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">result.BINET</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BINET.html">BINET</a></span><span class="op">(</span></span>
 <span>  U <span class="op">=</span> <span class="va">J35S515</span>, ncls <span class="op">=</span> <span class="fl">13</span>, nfld <span class="op">=</span> <span class="fl">12</span>,</span>
 <span>  conf <span class="op">=</span> <span class="va">conf</span>, adj_file <span class="op">=</span> <span class="va">edgeFile</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">result.BINET</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">result.BINET</span>, type <span class="op">=</span> <span class="st">"Array"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">result.BINET</span>, type <span class="op">=</span> <span class="st">"TRP"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">result.BINET</span>, type <span class="op">=</span> <span class="st">"LRD"</span><span class="op">)</span></span>

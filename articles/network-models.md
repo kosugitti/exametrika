@@ -134,6 +134,57 @@ BNM_PBIL(J5S10,
 )
 ```
 
+### Exact Structure Learning
+
+[`BNM_GA()`](https://kosugitti.github.io/exametrika/reference/BNM_GA.md)
+and
+[`BNM_PBIL()`](https://kosugitti.github.io/exametrika/reference/BNM_PBIL.md)
+search, at random, the DAGs whose edges go from earlier to later items
+in the correct-response-rate order.
+[`BNM_exact()`](https://kosugitti.github.io/exametrika/reference/BNM_exact.md)
+searches the same space exhaustively and returns the DAG with the
+smallest BIC in it. The BIC splits into one term per item that depends
+only on the item and its parents, so each item’s best parent set can be
+found on its own. The search takes no random numbers and is usually
+faster than the genetic algorithms:
+
+``` r
+
+result.exact <- BNM_exact(J5S10, maxParents = 2)
+result.exact$item_order
+#> [1] "Item03" "Item01" "Item02" "Item05" "Item04"
+result.exact$adj
+#>        Item01 Item02 Item03 Item04 Item05
+#> Item01      0      0      0      1      0
+#> Item02      0      0      0      0      0
+#> Item03      0      0      0      0      0
+#> Item04      0      0      0      0      0
+#> Item05      0      0      0      0      0
+```
+
+Edge directions come from the item order, not from the data. `order`
+gives an order of your own, and `precedence` only requires some items to
+come before others; `n_alt` lists the runner-up parent sets of each item
+with their BIC differences:
+
+``` r
+
+BNM_exact(J5S10,
+  precedence = data.frame(from = "Item02", to = "Item03"),
+  n_alt = 2
+)$alternatives
+#>     Item Rank        Parents n_parents delta_BIC
+#> 1 Item01    1     No Parents         0 0.0000000
+#> 2 Item02    1     No Parents         0 0.0000000
+#> 3 Item02    2         Item01         1 1.6587991
+#> 4 Item03    1     No Parents         0 0.0000000
+#> 5 Item03    2         Item01         1 0.2996068
+#> 6 Item05    1     No Parents         0 0.0000000
+#> 7 Item05    2         Item03         1 1.2076601
+#> 8 Item04    1         Item01         1 0.0000000
+#> 9 Item04    2 Item01, Item05         2 0.7860852
+```
+
 ## Local Dependence Latent Rank Analysis (LDLRA)
 
 LDLRA combines LRA and BNM to analyze how item dependency networks

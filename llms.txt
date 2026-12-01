@@ -1219,6 +1219,8 @@ Network models and structure learning
 
 - [`BNM()`](https://kosugitti.github.io/exametrika/reference/BNM.md) :
   Bayesian Network Model
+- [`BNM_exact()`](https://kosugitti.github.io/exametrika/reference/BNM_exact.md)
+  : Exact Structure Learning for BNM under an Item Order
 - [`BNM_GA()`](https://kosugitti.github.io/exametrika/reference/BNM_GA.md)
   : Structure Learning for BNM by simple GA
 - [`BNM_PBIL()`](https://kosugitti.github.io/exametrika/reference/BNM_PBIL.md)

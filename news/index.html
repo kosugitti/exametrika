@@ -30,9 +30,27 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/kosugitti/exametrika/blob/v2.3.1/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/kosugitti/exametrika/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2.4.0" id="exametrika-240-development">exametrika 2.4.0 (development)<a class="anchor" aria-label="anchor" href="#exametrika-240-development"></a></h2>
+<div class="section level3">
+<h3 id="new-bnm_exact-exact-structure-learning-for-bnm-2-4-0">New: <code>BNM_exact()</code>, exact structure learning for BNM<a class="anchor" aria-label="anchor" href="#new-bnm_exact-exact-structure-learning-for-bnm-2-4-0"></a></h3>
+<p><code><a href="../reference/BNM_exact.html">BNM_exact()</a></code> returns the DAG with the smallest BIC among all DAGs whose edges point from earlier to later items in an item order, with at most <code>maxParents</code> parents per item. This is the space <code><a href="../reference/BNM_GA.html">BNM_GA()</a></code> and <code><a href="../reference/BNM_PBIL.html">BNM_PBIL()</a></code> explore by random search. The BIC of a BNM is a sum of item-wise terms, each depending only on the item and its parents, and parents taken from earlier items can never form a cycle; so trying every parent set of every item and keeping the item-wise best gives the exact optimum. No random numbers are involved.</p>
+<ul><li>The number of parent sets is <code>J + choose(J, 2) + choose(J, 3)</code> for the default <code>maxParents = 2</code> (20,875 for 50 items) and grows with one more binomial term per extra parent; each costs one pass over the data. On the PHQ-9 data of Su et al. (2024) (9 items, 24,292 respondents) the search takes well under a second for any <code>maxParents</code>; <code><a href="../reference/BNM_GA.html">BNM_GA()</a></code> with 50 individuals and 200 generations reached the same DAG, <code><a href="../reference/BNM_PBIL.html">BNM_PBIL()</a></code> did not (BIC about 2,150 higher with <code>maxParents = 2</code>).</li>
+<li>
+<code>order</code> sets the item order (labels or column numbers); the default is the correct response rate, as in <code><a href="../reference/BNM_GA.html">BNM_GA()</a></code>/<code><a href="../reference/BNM_PBIL.html">BNM_PBIL()</a></code>. <code>precedence</code> adds pairwise constraints (“this item before that one”) on top of the base order, which is changed as little as possible; contradictory constraints are an error.</li>
+<li>
+<code>n_alt</code> returns the best <code>n_alt</code> parent sets per item with their BIC difference from the best (<code>alternatives</code>); the difference is exactly the rise in total BIC if only that item’s parents were swapped.</li>
+<li>The result is the <code><a href="../reference/BNM.html">BNM()</a></code> fit of the selected DAG, with <code>item_order</code>, <code>maxParents</code>, <code>n_sets</code> and <code>alternatives</code> added.</li>
+<li>The help pages of <code><a href="../reference/BNM_GA.html">BNM_GA()</a></code> and <code><a href="../reference/BNM_PBIL.html">BNM_PBIL()</a></code> now point to <code><a href="../reference/BNM_exact.html">BNM_exact()</a></code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fix-2-4-0">Bug fix<a class="anchor" aria-label="anchor" href="#bug-fix-2-4-0"></a></h3>
+<ul><li>With missing responses, the BIC that <code><a href="../reference/BNM_GA.html">BNM_GA()</a></code>, <code><a href="../reference/BNM_PBIL.html">BNM_PBIL()</a></code> and <code><a href="../reference/LDLRA_PBIL.html">LDLRA_PBIL()</a></code> compute for each candidate (and show with <code>verbose = TRUE</code>) differed from the BIC <code><a href="../reference/BNM.html">BNM()</a></code> reports for the same graph: the benchmark model counted missing cells as incorrect responses, while <code><a href="../reference/TestFit.html">TestFit()</a></code> leaves them out. The benchmark now counts only observed responses, as <code><a href="../reference/TestFit.html">TestFit()</a></code> does. The difference was a constant that depends on the data only, so the selected graphs do not change; without missing responses nothing changes.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.3.1" id="exametrika-231">exametrika 2.3.1<a class="anchor" aria-label="anchor" href="#exametrika-231"></a></h2>
 <div class="section level3">

@@ -148,6 +148,17 @@ Depending on the size of the data and the settings, the computation may
 take a significant amount of computational time. For details on the
 settings or algorithm, see Shojima(2022), section 8.5
 
+[`BNM_exact()`](https://kosugitti.github.io/exametrika/reference/BNM_exact.md)
+searches the same space (edges from earlier to later items in the
+correct-response-rate order, at most `maxParents` parents per item)
+exhaustively and returns the DAG with the smallest BIC in it, without
+random numbers and usually faster. Prefer it unless the genetic search
+itself is of interest.
+
+## See also
+
+[`BNM_exact()`](https://kosugitti.github.io/exametrika/reference/BNM_exact.md)
+
 ## Examples
 
 ``` r

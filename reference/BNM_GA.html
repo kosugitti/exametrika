@@ -30,7 +30,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Structure Learning for BNM by simple GA</h1>
-      <small class="dont-index">Source: <a href="https://github.com/kosugitti/exametrika/blob/v2.3.1/R/08C_BNM_GA.R" class="external-link"><code>R/08C_BNM_GA.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/kosugitti/exametrika/blob/main/R/08C_BNM_GA.R" class="external-link"><code>R/08C_BNM_GA.R</code></a></small>
       <div class="d-none name"><code>BNM_GA.Rd</code></div>
     </div>
 
@@ -171,6 +171,15 @@ The default is null, and no output is written to the file.</p></dd>
 Depending on the size of the data and the settings, the computation may
 take a significant amount of computational time. For details on the
 settings or algorithm, see Shojima(2022), section 8.5</p>
+<p><code><a href="BNM_exact.html">BNM_exact()</a></code> searches the same space (edges from earlier to later items in
+the correct-response-rate order, at most <code>maxParents</code> parents per item)
+exhaustively and returns the DAG with the smallest BIC in it, without random
+numbers and usually faster. Prefer it unless the genetic search itself is of
+interest.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
+    <div class="dont-index"><p><code><a href="BNM_exact.html">BNM_exact()</a></code></p></div>
     </div>
 
     <div class="section level2">

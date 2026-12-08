@@ -133,7 +133,10 @@ observed responses, while 0 indicates missing data.</p></dd>
 
 
 </dl><p>For ordinal and rated data, the function calls <code><a href="ScoreReport.html">ScoreReport</a></code> and returns
-its result. See <code><a href="ScoreReport.html">ScoreReport</a></code> for details of the returned object.</p>
+its result (<code>SampleSize</code>, <code>TestLength</code>, <code>Median</code>, <code>Max</code>, <code>Min</code>,
+<code>Range</code>, <code>Mean</code>, <code>SD</code>, <code>Skewness</code>, <code>Kurtosis</code> and
+Cronbach's <code>Alpha</code>; no <code>Variance</code>, quartiles or stanine). See
+<code><a href="ScoreReport.html">ScoreReport</a></code> for details of the returned object.</p>
 <p>For nominal data, an error is returned as this function does not support nominal data.</p>
     </div>
 

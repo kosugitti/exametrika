@@ -79,6 +79,10 @@ IRT(U, model = 2, na = NULL, Z = NULL, w = NULL, verbose = FALSE)
   Overall fit index for the test.See also
   [`TestFit`](https://kosugitti.github.io/exametrika/reference/TestFit.md)
 
+- log_lik:
+
+  Log-likelihood of the model, the one the fit indices are built on.
+
 ## Details
 
 Apply the 2, 3, and 4 parameter logistic models to estimate the item and

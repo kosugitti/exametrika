@@ -279,6 +279,10 @@ session is left untouched, so the fit is reproducible.</p></dd>
 <dt>mic</dt>
 <dd><p>Logical value indicating whether monotonicity constraint was applied</p></dd>
 
+<dt>estimation</dt>
+<dd><p>Binary and ordinal data. The estimator of the Ranklustering,
+<code>"isotonic"</code> or <code>"GTM"</code>; <code>NA</code> for plain Biclustering.</p></dd>
+
 <dt>testlength</dt>
 <dd><p>Number of items in the test</p></dd>
 
@@ -304,7 +308,32 @@ session is left untouched, so the fit is reproducible.</p></dd>
 <dd><p>Latent Rank/Class Distribution - counts of examinees assigned to each class/rank</p></dd>
 
 <dt>FRP</dt>
-<dd><p>Field Reference Profile matrix - probability of correct response for each field-class combination</p></dd>
+<dd><p>For binary data, the Bicluster (Rankluster) Reference Matrix of
+Shojima (2022), an nfld x ncls matrix of correct-response probabilities;
+each row, read along the classes/ranks, is the Field Reference Profile
+of that field. For ordinal, nominal and rated data, the same array as
+<code>BCRM</code>, kept for compatibility; use <code>BCRM</code>. See Details.</p></dd>
+
+<dt>BCRM</dt>
+<dd><p>Ordinal, nominal and rated data (since 2.4.0). The Bicluster
+Category Reference Matrix, an nfld x ncls x maxQ array: element
+[f, c, q] is the probability that a member of class/rank c chooses
+category q on an item of field f, and it sums to 1 over q. For ordinal
+data it is the difference of the <code>BBRM</code>.</p></dd>
+
+<dt>FieldFRP</dt>
+<dd><p>Rated data only. The binary Field Reference Profile of the
+correct responses (nfld x ncls), the counterpart of <code>FRP</code> for binary
+data.</p></dd>
+
+<dt>BBRM</dt>
+<dd><p>Ordinal data only (since 2.4.0). The Bicluster Boundary
+Reference Matrix, an nfld x ncls x (maxQ + 1) array of upper-cumulative
+probabilities \(P_f(X \ge q \mid c)\); the first slice is 1 and the
+last is 0, and <code>FRP[f, c, q] = BBRM[f, c, q] - BBRM[f, c, q + 1]</code>.
+The order restriction of <code>estimation = "isotonic"</code> is imposed on
+it. The third dimension is named by the raw response codes, as in
+<code>RankUpShift</code>.</p></dd>
 
 <dt>CategoryShift</dt>
 <dd><p>Nominal and ordinal data only. The amount added to
@@ -352,7 +381,8 @@ Since 2.2.0.</p></dd>
 <dd><p>Ordinal Ranklustering only (since 2.3.0). An array of
 rank step x field x category boundary: for the step from rank c to rank
 c + 1, the increase of the probability of answering category b or above
-in the field, \(P_f(X \ge b \mid c + 1) - P_f(X \ge b \mid c)\). It shows
+in the field, \(P_f(X \ge b \mid c + 1) - P_f(X \ge b \mid c)\) (the
+step of <code>BBRM</code> between adjacent ranks). It shows
 which boundary of which field moves when a respondent goes up one rank.
 The boundaries are named by the raw response codes. Non-negative under
 the isotonic estimation (values within the solver's tolerance of 1e-6
@@ -392,8 +422,28 @@ and the rank-down odds; <code>plot(type = "RankOdds")</code> draws them for ordi
 <dt>FieldAnalysis</dt>
 <dd><p>Matrix showing field analysis results with item-level information</p></dd>
 
+<dt>BFRP</dt>
+<dd><p>Ordinal data only. The expected score of each field in each
+class/rank (nfld x ncls), a list of <code>Weighted</code> (membership-weighted)
+and <code>Observed</code> (mean observed score of the members).</p></dd>
+
+<dt>quasiFRP</dt>
+<dd><p>Rated data only. The correct response rate of each item in
+each class/rank (nitems x ncls).</p></dd>
+
 <dt>TestFitIndices</dt>
-<dd><p>Model fit indices for evaluating the quality of the clustering solution</p></dd>
+<dd><p>Model fit indices for evaluating the quality of the clustering solution.
+For rated data this is the binary (correct/incorrect) layer.</p></dd>
+
+<dt>TestFitIndices_nominal</dt>
+<dd><p>Rated data only. The fit indices of the nominal
+layer (AIC/BIC/CAIC only). The variational quantities of that layer are
+returned as <code>log_lik_nominal</code>, <code>elbo_nominal</code>,
+<code>log_lik_marginal_nominal</code>, <code>entropy_nominal</code> and
+<code>ICL_nominal</code>; rated fits do not return the plain <code>elbo</code>,
+<code>log_lik_marginal</code>, <code>entropy</code> and <code>ICL</code>, and because
+<code>$</code> matches names partially, <code>fit$elbo</code> silently returns
+<code>elbo_nominal</code>.</p></dd>
 
 <dt>log_lik</dt>
 <dd><p>Log-likelihood the fit indices are built on. For binary data this is
@@ -422,6 +472,10 @@ complete-data log-likelihood.</p></dd>
 <dd><p>Integrated completed likelihood criterion (Biernacki, Celeux and
 Govaert, 2000) in its BIC-type approximation, on the same scale as AIC and
 BIC (-2 log scale, smaller is better).</p></dd>
+
+<dt>BIC_elbo</dt>
+<dd><p><code>-2 * elbo + k * log(nobs)</code>, a BIC built on the evidence
+lower bound (smaller is better). Since 2.3.0.</p></dd>
 
 <dt>ICL_exact, ICL_exact_se, ICL_exact_status</dt>
 <dd><p>The exact ICL (since 2.3.0), see
@@ -453,7 +507,19 @@ structure on the classes, making it suitable for proficiency scaling.</p>
 <p>The algorithm uses an Expectation-Maximization approach to iteratively estimate:</p><ol><li><p>Field membership of items (which items belong to which fields)</p></li>
 <li><p>Class/rank membership of examinees (which examinees belong to which classes)</p></li>
 <li><p>Field Reference Profiles (probability patterns for each field-class combination)</p></li>
-</ol><p>The confirmatory option allows for pre-specified field assignments, which is useful
+</ol><p><strong>Reference matrices for binary and polytomous data.</strong> The estimated
+probabilities form a reference matrix; a row of it, read along the
+classes/ranks, is a profile. For binary data these are the terms of
+Shojima (2022): the Bicluster (Rankluster) Reference Matrix, returned as
+<code>FRP</code>, whose rows are the Field Reference Profiles. Polytomous data
+are not covered by the book; exametrika extends the reference matrix in
+its own terms:</p><table class="table table"><tr><td><strong>Data</strong></td><td><strong>Element</strong></td><td><strong>Size</strong></td><td><strong>Content</strong></td></tr><tr><td>binary</td><td><code>FRP</code> (Bicluster Reference Matrix)</td><td>F x C</td><td>P(correct)</td></tr><tr><td>ordinal, nominal, rated</td><td><code>BCRM</code> (Bicluster Category Reference Matrix)</td><td>F x C x Q</td><td>P(X = q)</td></tr><tr><td>ordinal</td><td><code>BBRM</code> (Bicluster Boundary Reference Matrix)</td><td>F x C x (Q + 1)</td><td>P(X &gt;= q)</td></tr></table><p>For polytomous data a field gives a C x Q table, not a single line, so its
+profiles are drawn from the BCRM: <code>plot(type = "FRP")</code> shows the
+expected score of each field along the classes/ranks and
+<code>plot(type = "FCRP")</code> the category probabilities. <code>FRP</code> is
+returned for polytomous data only for compatibility (the same array as
+<code>BCRM</code>).</p>
+<p>The confirmatory option allows for pre-specified field assignments, which is useful
 when there is prior knowledge about item groupings or for testing hypothesized structures.</p>
     </div>
     <div class="section level2">

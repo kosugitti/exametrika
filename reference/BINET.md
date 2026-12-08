@@ -217,6 +217,18 @@ BINET(
   Saturated Model as Null model.See also
   [TestFit](https://kosugitti.github.io/exametrika/reference/TestFit.md)
 
+- TestFitIndices:
+
+  The same object as `MG_FitIndices`.
+
+- ClassEstimated:
+
+  Estimated class assignment for each examinee.
+
+- log_lik:
+
+  Log-likelihood of the model, the one the fit indices are built on.
+
 ## Examples
 
 ``` r

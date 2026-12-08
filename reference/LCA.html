@@ -187,8 +187,9 @@ multinomial MLE.</p></dd>
 <dd><p>Logical value indicating whether the algorithm converged within maxiter iterations</p></dd>
 
 <dt>TRP</dt>
-<dd><p>Test Reference Profile vector showing expected scores for each latent class.
-Calculated as the column sum of the estimated class reference matrix.</p></dd>
+<dd><p>Binary and rated data only. Test Reference Profile vector showing
+expected scores for each latent class. Calculated as the column sum of
+the estimated class reference matrix.</p></dd>
 
 <dt>LCD</dt>
 <dd><p>Latent Class Distribution vector showing the number of examinees assigned to each latent class.</p></dd>
@@ -201,9 +202,17 @@ Calculated as the column sum of the estimated class reference matrix.</p></dd>
 belonging to each latent class. The last column ("Estimate") indicates the most likely class assignment.</p></dd>
 
 <dt>IRP</dt>
-<dd><p>Item Reference Profile matrix where each row represents an item and each column
-represents a latent class. Values indicate the probability of a correct response
-for members of that class.</p></dd>
+<dd><p>Binary and rated data only. Item Reference Profile matrix where
+each row represents an item and each column represents a latent class.
+Values indicate the probability of a correct response for members of
+that class (for rated data, of the keyed category).</p></dd>
+
+<dt>ICRP</dt>
+<dd><p>Nominal and rated data only. Item Category Reference Profile:
+for each item, the probability of each category in each class.</p></dd>
+
+<dt>CA</dt>
+<dd><p>Rated data only. The correct answer (key) of each item.</p></dd>
 
 <dt>mixing</dt>
 <dd><p>Binary data only. <code>"equal"</code> or <code>"estimate"</code>.</p></dd>
@@ -213,7 +222,8 @@ for members of that class.</p></dd>
 \(1/C\) each, or the estimated mixing proportions.</p></dd>
 
 <dt>ItemFitIndices</dt>
-<dd><p>Fit indices for each item. See also <code><a href="ItemFit.html">ItemFit</a></code>.</p></dd>
+<dd><p>Binary data only. Fit indices for each item. See also
+<code><a href="ItemFit.html">ItemFit</a></code>.</p></dd>
 
 <dt>CategoryMap</dt>
 <dd><p>Nominal, ordinal and rated data only. The raw codes behind
@@ -221,10 +231,32 @@ each item's renumbered categories (the rows of <code>ICRP</code>); used by
 <code><a href="predict.exametrika.html">predict.exametrika()</a></code>.</p></dd>
 
 <dt>TestFitIndices</dt>
-<dd><p>Overall fit indices for the test. See also <code><a href="TestFit.html">TestFit</a></code>.</p></dd>
+<dd><p>Overall fit indices for the test. See also <code><a href="TestFit.html">TestFit</a></code>.
+For rated data this is the binary (correct/incorrect) layer.</p></dd>
+
+<dt>TestFitIndices_nominal</dt>
+<dd><p>Rated data only. The fit indices of the
+nominal layer (AIC/BIC/CAIC only). <code>TestFitIndicesNominal</code> is the
+same object under its older name, kept until 3.0.0.</p></dd>
+
+<dt>log_lik</dt>
+<dd><p>Log-likelihood the fit indices in <code>TestFitIndices</code> are
+built on.</p></dd>
+
+<dt>log_lik_nominal, elbo_nominal, log_lik_marginal_nominal, entropy_nominal, ICL_nominal, ICL_exact_nominal</dt>
+<dd><p>Rated
+data only. Rated fits return the quantities below for the nominal layer
+under these names, and not under the plain names <code>elbo</code>,
+<code>log_lik_marginal</code>, <code>entropy</code>, <code>ICL</code> and <code>ICL_exact</code>.
+Because <code>$</code> matches names partially, <code>fit$elbo</code> on a rated fit
+silently returns <code>elbo_nominal</code>; write the full name.</p></dd>
+
+<dt>BIC_elbo</dt>
+<dd><p>Binary and nominal data only. <code>-2 * elbo + k * log(nobs)</code>,
+a BIC built on the evidence lower bound (smaller is better). Since 2.3.0.</p></dd>
 
 <dt>elbo</dt>
-<dd><p>Evidence lower bound of the observed-data log-likelihood under the
+<dd><p>Binary and nominal data only. Evidence lower bound of the observed-data log-likelihood under the
 posterior memberships the EM produced. Exact (equal to the observed-data
 log-likelihood) for a one-mode model; a lower bound for biclustering, where
 the respondent and item posteriors are taken independent. Since 2.2.0.</p></dd>
@@ -304,7 +336,7 @@ suggest one.</p>
 <p>Two layers of fit are reported. <code>TestFitIndices</code> is the binary layer,
 built from correct/incorrect responses under the class-membership-weighted
 correct probabilities, so it carries the usual chi-square based indices and
-is comparable with binary <code>LCA</code>. <code>TestFitIndicesNominal</code> is the
+is comparable with binary <code>LCA</code>. <code>TestFitIndices_nominal</code> is the
 nominal layer taken from the internal fit, with AIC/BIC/CAIC only. The full
 category probabilities stay in <code>ICRP</code> for distractor analysis.</p>
     </div>

@@ -137,6 +137,19 @@ degrees of freedom.</p></dd>
 entry for each combination of a free category of one item with a free
 category of another.</p></dd>
 
+<dt>m_dropped</dt>
+<dd><p>Number of directions among the margins left out because
+the covariance matrix of the margins was (near) singular there; <code>m</code>
+is the number kept.</p></dd>
+
+<dt>n_class</dt>
+<dd><p>Number of latent classes/ranks of the fit.</p></dd>
+
+<dt>caveat</dt>
+<dd><p><code>NA</code>, or a sentence saying why the statistic is
+descriptive only for this fit (order restriction, filter smoothing,
+a field partition treated as given, missing data).</p></dd>
+
 <dt>n_param</dt>
 <dd><p>Number of model parameters, <code>ncls * sum(ncat - 1)</code>
 (for a Biclustering, one set per field instead of per item). The class

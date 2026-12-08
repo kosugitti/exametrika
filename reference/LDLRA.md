@@ -151,6 +151,19 @@ LDLRA(
   Student information. It includes estimated class membership,
   probability of class membership, RUO, and RDO.
 
+- n_class:
+
+  Number of latent classes/ranks.
+
+- log_lik:
+
+  Log-likelihood of the model, the one the fit indices are built on.
+
+- SOACflg, WOACflg:
+
+  Logical flags: whether the strongly / weakly ordinal alignment
+  condition is satisfied.
+
 ## Details
 
 This function is intended to perform LD-LRA. LD-LRA is an analysis that

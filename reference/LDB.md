@@ -195,6 +195,15 @@ LDB(
   Overall fit index for the test.See also
   [TestFit](https://kosugitti.github.io/exametrika/reference/TestFit.md)
 
+- log_lik:
+
+  Log-likelihood of the model, the one the fit indices are built on.
+
+- SOACflg, WOACflg:
+
+  Logical flags: whether the strongly / weakly ordinal alignment
+  condition is satisfied.
+
 ## Examples
 
 ``` r

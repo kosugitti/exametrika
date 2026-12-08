@@ -220,6 +220,20 @@ A list of class "exametrika" and the specific subclass (e.g., "LRA",
   runs its annealing schedule to completion, so this is TRUE unless
   BIC.check early stopping failed to trigger.
 
+- method:
+
+  Binary and ordinal data. The estimation method used (`"isotonic"`,
+  `"GTM"` or `"SOM"`).
+
+- mic:
+
+  Logical: whether the monotonic increasing constraint was applied.
+
+- mixing, RankWeight:
+
+  Binary data only. `"equal"` or `"estimate"`, and the rank weights used
+  in the fit (\\1/R\\ each, or the estimated mixing proportions).
+
 - TRP:
 
   Test Reference Profile vector showing expected scores at each rank.
@@ -249,6 +263,15 @@ A list of class "exametrika" and the specific subclass (e.g., "LRA",
 
   Overall fit indices for the test. See also
   [`TestFit`](https://kosugitti.github.io/exametrika/reference/TestFit.md).
+
+- log_lik:
+
+  Log-likelihood the fit indices are built on.
+
+- BIC_elbo:
+
+  `-2 * elbo + k * log(nobs)`, a BIC built on the evidence lower bound
+  (smaller is better). Since 2.3.0.
 
 - elbo:
 

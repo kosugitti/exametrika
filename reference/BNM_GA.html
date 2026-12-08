@@ -136,11 +136,8 @@ The default is null, and no output is written to the file.</p></dd>
 <dl><dt>adj</dt>
 <dd><p>Optimal adjacency matrix</p></dd>
 
-<dt>testlength</dt>
-<dd><p>Length of the test. The number of items included in the test.</p></dd>
-
-<dt>TestFitIndices</dt>
-<dd><p>Overall fit index for the test.See also <a href="TestFit.html">TestFit</a></p></dd>
+<dt>g</dt>
+<dd><p>The same DAG as an igraph object. Will be dropped in 3.0.0; use <code>adj</code>.</p></dd>
 
 <dt>nobs</dt>
 <dd><p>Sample size. The number of rows in the dataset.</p></dd>
@@ -154,14 +151,17 @@ The default is null, and no output is written to the file.</p></dd>
 <dt>TestFitIndices</dt>
 <dd><p>Overall fit index for the test.See also <a href="TestFit.html">TestFit</a></p></dd>
 
-<dt>adj</dt>
-<dd><p>Adjacency matrix</p></dd>
-
 <dt>param</dt>
 <dd><p>Learned Parameters</p></dd>
 
 <dt>CCRR_table</dt>
 <dd><p>Correct Response Rate tables</p></dd>
+
+<dt>acyclicFLG, connectedFLG</dt>
+<dd><p>1 if the graph is acyclic / (weakly) connected, 0 otherwise.</p></dd>
+
+<dt>log_lik</dt>
+<dd><p>Log-likelihood of the model, the one the fit indices are built on.</p></dd>
 
 
 </dl></div>

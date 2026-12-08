@@ -109,14 +109,9 @@ BNM_PBIL(
 
   Optimal adjacency matrix
 
-- testlength:
+- g:
 
-  Length of the test. The number of items included in the test.
-
-- TestFitIndices:
-
-  Overall fit index for the test.See also
-  [TestFit](https://kosugitti.github.io/exametrika/reference/TestFit.md)
+  The same DAG as an igraph object. Will be dropped in 3.0.0; use `adj`.
 
 - nobs:
 
@@ -142,6 +137,14 @@ BNM_PBIL(
 - CCRR_table:
 
   Correct Response Rate tables
+
+- acyclicFLG, connectedFLG:
+
+  1 if the graph is acyclic / (weakly) connected, 0 otherwise.
+
+- log_lik:
+
+  Log-likelihood of the model, the one the fit indices are built on.
 
 ## Details
 

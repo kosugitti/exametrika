@@ -163,9 +163,9 @@ An object of class "exametrika" and "LCA" containing:
 
 - TRP:
 
-  Test Reference Profile vector showing expected scores for each latent
-  class. Calculated as the column sum of the estimated class reference
-  matrix.
+  Binary and rated data only. Test Reference Profile vector showing
+  expected scores for each latent class. Calculated as the column sum of
+  the estimated class reference matrix.
 
 - LCD:
 
@@ -185,9 +185,19 @@ An object of class "exametrika" and "LCA" containing:
 
 - IRP:
 
-  Item Reference Profile matrix where each row represents an item and
-  each column represents a latent class. Values indicate the probability
-  of a correct response for members of that class.
+  Binary and rated data only. Item Reference Profile matrix where each
+  row represents an item and each column represents a latent class.
+  Values indicate the probability of a correct response for members of
+  that class (for rated data, of the keyed category).
+
+- ICRP:
+
+  Nominal and rated data only. Item Category Reference Profile: for each
+  item, the probability of each category in each class.
+
+- CA:
+
+  Rated data only. The correct answer (key) of each item.
 
 - mixing:
 
@@ -200,7 +210,7 @@ An object of class "exametrika" and "LCA" containing:
 
 - ItemFitIndices:
 
-  Fit indices for each item. See also
+  Binary data only. Fit indices for each item. See also
   [`ItemFit`](https://kosugitti.github.io/exametrika/reference/ItemFit.md).
 
 - CategoryMap:
@@ -213,14 +223,39 @@ An object of class "exametrika" and "LCA" containing:
 
   Overall fit indices for the test. See also
   [`TestFit`](https://kosugitti.github.io/exametrika/reference/TestFit.md).
+  For rated data this is the binary (correct/incorrect) layer.
+
+- TestFitIndices_nominal:
+
+  Rated data only. The fit indices of the nominal layer (AIC/BIC/CAIC
+  only). `TestFitIndicesNominal` is the same object under its older
+  name, kept until 3.0.0.
+
+- log_lik:
+
+  Log-likelihood the fit indices in `TestFitIndices` are built on.
+
+- log_lik_nominal, elbo_nominal, log_lik_marginal_nominal,
+  entropy_nominal, ICL_nominal, ICL_exact_nominal:
+
+  Rated data only. Rated fits return the quantities below for the
+  nominal layer under these names, and not under the plain names `elbo`,
+  `log_lik_marginal`, `entropy`, `ICL` and `ICL_exact`. Because `$`
+  matches names partially, `fit$elbo` on a rated fit silently returns
+  `elbo_nominal`; write the full name.
+
+- BIC_elbo:
+
+  Binary and nominal data only. `-2 * elbo + k * log(nobs)`, a BIC built
+  on the evidence lower bound (smaller is better). Since 2.3.0.
 
 - elbo:
 
-  Evidence lower bound of the observed-data log-likelihood under the
-  posterior memberships the EM produced. Exact (equal to the
-  observed-data log-likelihood) for a one-mode model; a lower bound for
-  biclustering, where the respondent and item posteriors are taken
-  independent. Since 2.2.0.
+  Binary and nominal data only. Evidence lower bound of the
+  observed-data log-likelihood under the posterior memberships the EM
+  produced. Exact (equal to the observed-data log-likelihood) for a
+  one-mode model; a lower bound for biclustering, where the respondent
+  and item posteriors are taken independent. Since 2.2.0.
 
 - log_lik_marginal:
 
@@ -317,7 +352,7 @@ Two layers of fit are reported. `TestFitIndices` is the binary layer,
 built from correct/incorrect responses under the
 class-membership-weighted correct probabilities, so it carries the usual
 chi-square based indices and is comparable with binary `LCA`.
-`TestFitIndicesNominal` is the nominal layer taken from the internal
+`TestFitIndices_nominal` is the nominal layer taken from the internal
 fit, with AIC/BIC/CAIC only. The full category probabilities stay in
 `ICRP` for distractor analysis.
 

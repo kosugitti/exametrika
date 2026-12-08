@@ -225,60 +225,55 @@ See <code>Biclustering_IRM.binary</code> or <code>Biclustering_IRM.nominal</code
 <dd><p>Length of the test. The number of items included in the test.</p></dd>
 
 <dt>n_class</dt>
-<dd><p>Optimal number of classes (new naming convention).</p></dd>
-
-<dt>n_field</dt>
-<dd><p>Optimal number of fields (new naming convention).</p></dd>
-
-<dt>em_cycle</dt>
-<dd><p>Number of EM algorithm iterations (new naming convention).</p></dd>
-
-<dt>n_class</dt>
 <dd><p>Optimal number of classes.</p></dd>
 
 <dt>n_field</dt>
 <dd><p>Optimal number of fields.</p></dd>
 
-<dt>EM_Cycle</dt>
-<dd><p>Number of EM algorithm iterations (deprecated, use em_cycle).</p></dd>
+<dt>n_cycle, em_cycle</dt>
+<dd><p>Number of EM algorithm iterations.</p></dd>
 
-<dt>BRM</dt>
-<dd><p>Bicluster Reference Matrix</p></dd>
+<dt>EM_Cycle</dt>
+<dd><p>Number of EM algorithm iterations (deprecated, use <code>n_cycle</code>).</p></dd>
 
 <dt>FRP</dt>
-<dd><p>Field Reference Profile</p></dd>
+<dd><p>The Bicluster Reference Matrix (nfld x ncls) of correct-response
+probabilities, as in <code><a href="Biclustering.html">Biclustering</a></code>; each row is the Field
+Reference Profile of that field.</p></dd>
 
 <dt>FRPIndex</dt>
-<dd><p>Index of FFP includes the item location parameters B and Beta,
+<dd><p>Index of FRP includes the item location parameters B and Beta,
 the slope parameters A and Alpha, and the monotonicity indices C and Gamma.</p></dd>
 
 <dt>TRP</dt>
 <dd><p>Test Reference Profile</p></dd>
 
-<dt>FMP</dt>
-<dd><p>Field Membership Profile</p></dd>
-
-<dt>Students</dt>
-<dd><p>Rank Membership Profile matrix.The s-th row vector of \(\hat{M}_R\), \(\hat{m}_R\), is the
-rank membership profile of Student s, namely the posterior probability distribution representing the student's
-belonging to the respective latent classes. It also includes the rank with the maximum estimated membership probability,
-as well as the rank-up odds and rank-down odds.</p></dd>
-
-<dt>LRD</dt>
-<dd><p>Latent Rank Distribution. see also <a href="plot.exametrika.html">plot.exametrika</a></p></dd>
+<dt>LRD, LCD</dt>
+<dd><p>Latent Rank/Class Distribution: the number of examinees
+assigned to each class. see also <a href="plot.exametrika.html">plot.exametrika</a></p></dd>
 
 <dt>LFD</dt>
 <dd><p>Latent Field Distribution. see also <a href="plot.exametrika.html">plot.exametrika</a></p></dd>
 
-<dt>RMD</dt>
-<dd><p>Rank Membership Distribution.</p></dd>
+<dt>FieldEstimated</dt>
+<dd><p>Estimated field assignment for each item.</p></dd>
+
+<dt>ClassEstimated</dt>
+<dd><p>Estimated class assignment for each examinee.</p></dd>
 
 <dt>TestFitIndices</dt>
 <dd><p>Overall fit index for the test.See also <a href="TestFit.html">TestFit</a></p></dd>
 
+<dt>log_lik</dt>
+<dd><p>Log-likelihood the fit indices are built on.</p></dd>
+
 <dt>elbo, log_lik_marginal, entropy, ICL</dt>
 <dd><p>Variational fit quantities on the
 final assignment, as for <code><a href="Biclustering.html">Biclustering</a></code>. Since 2.2.0.</p></dd>
+
+<dt>BIC_elbo</dt>
+<dd><p><code>-2 * elbo + k * log(nobs)</code>, a BIC built on the evidence
+lower bound (smaller is better). Since 2.3.0.</p></dd>
 
 
 </dl><p>For nominal data, the returned list includes:</p><dl><dt>Q</dt>
@@ -303,13 +298,25 @@ final assignment, as for <code><a href="Biclustering.html">Biclustering</a></cod
 <dd><p>Number of EM algorithm iterations.</p></dd>
 
 <dt>FRP</dt>
-<dd><p>Field Reference Profile, a 3D array (nfld x ncls x maxQ).</p></dd>
+<dd><p>The same array as <code>BCRM</code>, kept for compatibility.</p></dd>
+
+<dt>BCRM</dt>
+<dd><p>Bicluster Category Reference Matrix, a 3D array (nfld x ncls x maxQ)
+of category probabilities. Since 2.4.0.</p></dd>
 
 <dt>LFD</dt>
 <dd><p>Latent Field Distribution.</p></dd>
 
-<dt>LCD</dt>
-<dd><p>Latent Class Distribution.</p></dd>
+<dt>LCD, LRD</dt>
+<dd><p>Latent Class/Rank Distribution.</p></dd>
+
+<dt>CMD, RMD</dt>
+<dd><p>Class/Rank Membership Distribution: column sums of the
+membership probabilities.</p></dd>
+
+<dt>BIC_elbo</dt>
+<dd><p><code>-2 * elbo + k * log(nobs)</code>, a BIC built on the evidence
+lower bound (smaller is better). Since 2.3.0.</p></dd>
 
 <dt>FieldMembership</dt>
 <dd><p>Field membership probability matrix.</p></dd>
@@ -376,7 +383,17 @@ BIC (-2 log scale, smaller is better).</p></dd>
 <dd><p>Number of EM algorithm iterations.</p></dd>
 
 <dt>FRP</dt>
-<dd><p>Field Reference Profile (BCRM), a 3D array (nfld x ncls x maxQ).</p></dd>
+<dd><p>The same array as <code>BCRM</code>, kept for compatibility.</p></dd>
+
+<dt>BCRM</dt>
+<dd><p>Bicluster Category Reference Matrix, a 3D array (nfld x ncls x maxQ)
+of category probabilities. Since 2.4.0.</p></dd>
+
+<dt>BBRM</dt>
+<dd><p>Bicluster Boundary Reference Matrix, a 3D array
+(nfld x ncls x (maxQ + 1)) of upper-cumulative probabilities
+\(P(X \ge q)\), of which <code>BCRM</code> is the difference; boundaries
+named by the raw response codes. Since 2.4.0.</p></dd>
 
 <dt>FRPIndex</dt>
 <dd><p>Index of FRP includes the item location parameters B and Beta,
@@ -396,8 +413,19 @@ Weighted and Observed components.</p></dd>
 <dt>LFD</dt>
 <dd><p>Latent Field Distribution.</p></dd>
 
-<dt>LCD</dt>
-<dd><p>Latent Class Distribution.</p></dd>
+<dt>LCD, LRD</dt>
+<dd><p>Latent Class/Rank Distribution.</p></dd>
+
+<dt>CMD, RMD</dt>
+<dd><p>Class/Rank Membership Distribution: column sums of the
+membership probabilities.</p></dd>
+
+<dt>mic</dt>
+<dd><p>Logical: whether the monotonic increasing constraint was applied.</p></dd>
+
+<dt>BIC_elbo</dt>
+<dd><p><code>-2 * elbo + k * log(nobs)</code>, a BIC built on the evidence
+lower bound (smaller is better). Since 2.3.0.</p></dd>
 
 <dt>FieldMembership</dt>
 <dd><p>Field membership probability matrix.</p></dd>
@@ -473,7 +501,11 @@ BIC (-2 log scale, smaller is better).</p></dd>
 <dd><p>Number of EM algorithm iterations.</p></dd>
 
 <dt>FRP</dt>
-<dd><p>Field Reference Profile (BCRM), a 3D array (nfld x ncls x maxQ).</p></dd>
+<dd><p>The same array as <code>BCRM</code>, kept for compatibility.</p></dd>
+
+<dt>BCRM</dt>
+<dd><p>Bicluster Category Reference Matrix, a 3D array (nfld x ncls x maxQ)
+of category probabilities. Since 2.4.0.</p></dd>
 
 <dt>FieldFRP</dt>
 <dd><p>Field Reference Profile based on binary correct rates (nfld x ncls).</p></dd>
@@ -491,8 +523,15 @@ the slope parameters A and Alpha, and the monotonicity indices C and Gamma.</p><
 <dt>LFD</dt>
 <dd><p>Latent Field Distribution.</p></dd>
 
-<dt>LCD</dt>
-<dd><p>Latent Class Distribution.</p></dd>
+<dt>LCD, LRD</dt>
+<dd><p>Latent Class/Rank Distribution.</p></dd>
+
+<dt>CMD, RMD</dt>
+<dd><p>Class/Rank Membership Distribution: column sums of the
+membership probabilities.</p></dd>
+
+<dt>mic</dt>
+<dd><p>Logical: whether the monotonic increasing constraint was applied.</p></dd>
 
 <dt>FieldMembership</dt>
 <dd><p>Field membership probability matrix.</p></dd>
@@ -553,6 +592,19 @@ BIC (-2 log scale, smaller is better).</p></dd>
 
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The classes of an IRM carry no order restriction. The number of classes is
+given a Chinese restaurant process prior, under which classes are
+exchangeable, so there is no counterpart of Ranklustering here
+(<code>method = "R"</code> of <code><a href="Biclustering.html">Biclustering</a></code>). For binary data the
+classes are only relabelled after estimation, in ascending order of the
+unweighted sum of their field probabilities, and labelled <code>Rank1</code>,
+<code>Rank2</code>, ...; this is a sorting, not a constraint, and the Test
+Reference Profile (which weights the fields by their size) need not be
+monotone. For ordinal data <code>mic = TRUE</code> relabels the classes in the
+same cosmetic way.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
@@ -561,7 +613,7 @@ BIC (-2 log scale, smaller is better).</p></dd>
 <span class="r-in"><span><span class="co"># gamma_c and gamma_f are concentration parameters for the Chinese Restaurant Process</span></span></span>
 <span class="r-in"><span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu">Biclustering_IRM</span><span class="op">(</span><span class="va">J15S500</span>, gamma_c <span class="op">=</span> <span class="fl">1</span>, gamma_f <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Display the Bicluster Reference Matrix (BRM) as a heatmap</span></span></span>
+<span class="r-in"><span><span class="co"># Display the data sorted by the estimated classes and fields</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">result</span>, type <span class="op">=</span> <span class="st">"Array"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="Biclustering_IRM-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>

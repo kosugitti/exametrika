@@ -248,6 +248,18 @@ containing the following common elements:</p><dl><dt>msg</dt>
 iterations. The SOM method has no convergence criterion and runs its annealing schedule
 to completion, so this is TRUE unless BIC.check early stopping failed to trigger.</p></dd>
 
+<dt>method</dt>
+<dd><p>Binary and ordinal data. The estimation method used
+(<code>"isotonic"</code>, <code>"GTM"</code> or <code>"SOM"</code>).</p></dd>
+
+<dt>mic</dt>
+<dd><p>Logical: whether the monotonic increasing constraint was applied.</p></dd>
+
+<dt>mixing, RankWeight</dt>
+<dd><p>Binary data only. <code>"equal"</code> or
+<code>"estimate"</code>, and the rank weights used in the fit (\(1/R\) each,
+or the estimated mixing proportions).</p></dd>
+
 <dt>TRP</dt>
 <dd><p>Test Reference Profile vector showing expected scores at each rank.</p></dd>
 
@@ -266,6 +278,13 @@ examinees belonging to each rank, along with their estimated ranks and odds rati
 
 <dt>TestFitIndices</dt>
 <dd><p>Overall fit indices for the test. See also <code><a href="TestFit.html">TestFit</a></code>.</p></dd>
+
+<dt>log_lik</dt>
+<dd><p>Log-likelihood the fit indices are built on.</p></dd>
+
+<dt>BIC_elbo</dt>
+<dd><p><code>-2 * elbo + k * log(nobs)</code>, a BIC built on the evidence
+lower bound (smaller is better). Since 2.3.0.</p></dd>
 
 <dt>elbo</dt>
 <dd><p>Evidence lower bound of the observed-data log-likelihood under the

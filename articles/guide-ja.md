@@ -442,6 +442,31 @@ plot(result.IRM, type = "TRP")
 
 ### 多段階反応データ用のバイクラスタリング
 
+#### 参照行列: 二値と多値の違い
+
+バイクラスタリングで推定する確率の全体を参照行列(reference
+matrix)と呼び，その1行をクラスやランクの順に読んだ線をプロファイル(profile)と呼びます。二値データでは荘島(Shojima,
+2022)の用語どおり，Bicluster(Rankluster)Reference Matrix を `FRP`
+として返し，その各行が Field Reference Profile
+です。多値データは本の範囲外なので，exametrika
+は参照行列を次のように独自に拡張しています。
+
+| データ | 返り値の要素 | 大きさ | 中身 |
+|----|----|----|----|
+| 二値 | `FRP` (Bicluster Reference Matrix) | F x C | 正答の確率 |
+| 順序・名義・評定 | `BCRM` (Bicluster Category Reference Matrix) | F x C x Q | P(X = q) |
+| 順序 | `BBRM` (Bicluster Boundary Reference Matrix) | F x C x (Q + 1) | P(X \>= q) |
+
+BCRM は BBRM
+の差です(`BCRM[f, c, q] = BBRM[f, c, q] - BBRM[f, c, q + 1]`)。isotonic
+のランクラスタリングの順序制約は BBRM
+にかかります。多値データでは1つのフィールドが C x Q
+の表になり1本の線にならないので，プロファイルは BCRM
+から求めて描きます(`type = "FRP"`
+はフィールドの期待得点，`type = "FCRP"`
+はカテゴリごとの確率)。多値データでも `FRP` は返しますが，`BCRM`
+と同じものを互換のために残しているだけです。
+
 #### 順序尺度データ
 
 ``` r

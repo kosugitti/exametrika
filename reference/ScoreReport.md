@@ -56,10 +56,6 @@ An object of class "exametrika" and "TestStatistics" containing:
 
   Standard deviation of test scores
 
-- Variance:
-
-  Variance of test scores
-
 - Skewness:
 
   Skewness of the score distribution (measure of asymmetry)

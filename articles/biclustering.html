@@ -87,7 +87,7 @@ ordered ranks)</li>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/Biclustering.html">Biclustering</a></span><span class="op">(</span><span class="va">J35S515</span>, nfld <span class="op">=</span> <span class="fl">5</span>, ncls <span class="op">=</span> <span class="fl">6</span>, method <span class="op">=</span> <span class="st">"B"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Biclustering Analysis</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Biclustering Reference Matrix Profile</span></span>
+<span><span class="co">#&gt; Bicluster Reference Matrix (FRP)</span></span>
 <span><span class="co">#&gt;        Class1 Class2 Class3 Class4 Class5 Class6</span></span>
 <span><span class="co">#&gt; Field1 0.6211 0.8643 0.8708 0.8975  0.951  1.000</span></span>
 <span><span class="co">#&gt; Field2 0.0615 0.3375 0.4122 0.9172  0.990  1.000</span></span>
@@ -233,14 +233,69 @@ determine the optimal number of fields and classes:</p>
 <h2 id="biclustering-for-polytomous-data">Biclustering for Polytomous Data<a class="anchor" aria-label="anchor" href="#biclustering-for-polytomous-data"></a>
 </h2>
 <div class="section level3">
+<h3 id="reference-matrices-binary-and-polytomous">Reference matrices: binary and polytomous<a class="anchor" aria-label="anchor" href="#reference-matrices-binary-and-polytomous"></a>
+</h3>
+<p>The estimated probabilities of a biclustering form a <em>reference
+matrix</em>; a row of it, read along the classes or ranks, is a
+<em>profile</em>. For binary data these are the terms of Shojima (2022):
+the Bicluster (Rankluster) Reference Matrix, returned as
+<code>FRP</code>, whose rows are the Field Reference Profiles. The book
+does not cover polytomous data, and exametrika extends the reference
+matrix in its own terms:</p>
+<table class="table">
+<colgroup>
+<col width="25%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
+</colgroup>
+<thead><tr class="header">
+<th>Data</th>
+<th>Element</th>
+<th>Size</th>
+<th>Content</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>binary</td>
+<td>
+<code>FRP</code> (Bicluster Reference Matrix)</td>
+<td>F x C</td>
+<td>P(correct)</td>
+</tr>
+<tr class="even">
+<td>ordinal, nominal, rated</td>
+<td>
+<code>BCRM</code> (Bicluster Category Reference Matrix)</td>
+<td>F x C x Q</td>
+<td>P(X = q)</td>
+</tr>
+<tr class="odd">
+<td>ordinal</td>
+<td>
+<code>BBRM</code> (Bicluster Boundary Reference Matrix)</td>
+<td>F x C x (Q + 1)</td>
+<td>P(X &gt;= q)</td>
+</tr>
+</tbody>
+</table>
+<p>The BCRM is the difference of the BBRM:
+<code>BCRM[f, c, q] = BBRM[f, c, q] - BBRM[f, c, q + 1]</code>. The
+order restriction of the isotonic Ranklustering is imposed on the BBRM.
+A field of polytomous data gives a C x Q table rather than a single
+line, so its profiles are drawn from the BCRM, as below. For polytomous
+data <code>FRP</code> is still returned, as the same array as
+<code>BCRM</code>, only for compatibility.</p>
+</div>
+<div class="section level3">
 <h3 id="ordinal-data">Ordinal Data<a class="anchor" aria-label="anchor" href="#ordinal-data"></a>
 </h3>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">result.B.ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Biclustering.html">Biclustering</a></span><span class="op">(</span><span class="va">J35S500</span>, ncls <span class="op">=</span> <span class="fl">5</span>, nfld <span class="op">=</span> <span class="fl">5</span>, method <span class="op">=</span> <span class="st">"R"</span><span class="op">)</span></span>
 <span><span class="va">result.B.ord</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">result.B.ord</span>, type <span class="op">=</span> <span class="st">"Array"</span><span class="op">)</span></span></code></pre></div>
-<p>FRP (Field Reference Profile) shows the expected score per field
-across latent ranks:</p>
+<p><code>type = "FRP"</code> draws, for polytomous data, the expected
+score of each field across the latent ranks, computed from the BCRM:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">result.B.ord</span>, type <span class="op">=</span> <span class="st">"FRP"</span>, nc <span class="op">=</span> <span class="fl">3</span>, nr <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
 <p>FCRP (Field Category Response Profile) shows category probabilities
@@ -285,7 +340,7 @@ then sorts classes by correct response rate:</p>
 <span><span class="va">result.B.rated</span></span>
 <span><span class="co">#&gt; Ranklustering Analysis (Rated) [MIC]</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Ranklustering Reference Matrix Profile (Nominal)</span></span>
+<span><span class="co">#&gt; Bicluster Category Reference Matrix (BCRM)</span></span>
 <span><span class="co">#&gt; For category 1 </span></span>
 <span><span class="co">#&gt;         Rank 1 Rank 2 Rank 3 Rank 4  Rank 5</span></span>
 <span><span class="co">#&gt; Field 1  0.106  0.348 0.2844 0.6616 0.70854</span></span>
@@ -307,7 +362,7 @@ then sorts classes by correct response rate:</p>
 <span><span class="co">#&gt; Field 2  0.325  0.210  0.211 0.0628 0.0707</span></span>
 <span><span class="co">#&gt; Field 3  0.304  0.154  0.218 0.0654 0.1060</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Field Reference Profile (Binary)</span></span>
+<span><span class="co">#&gt; Field Reference Profile of correct responses (FieldFRP)</span></span>
 <span><span class="co">#&gt;         Rank 1 Rank 2 Rank 3 Rank 4 Rank 5</span></span>
 <span><span class="co">#&gt; Field 1  0.102  0.387  0.252  0.658  0.702</span></span>
 <span><span class="co">#&gt; Field 2  0.115  0.275  0.424  0.798  0.775</span></span>

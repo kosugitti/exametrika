@@ -116,7 +116,9 @@ containing:
 
 For ordinal and rated data, the function calls
 [`ScoreReport`](https://kosugitti.github.io/exametrika/reference/ScoreReport.md)
-and returns its result. See
+and returns its result (`SampleSize`, `TestLength`, `Median`, `Max`,
+`Min`, `Range`, `Mean`, `SD`, `Skewness`, `Kurtosis` and Cronbach's
+`Alpha`; no `Variance`, quartiles or stanine). See
 [`ScoreReport`](https://kosugitti.github.io/exametrika/reference/ScoreReport.md)
 for details of the returned object.
 

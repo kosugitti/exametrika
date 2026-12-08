@@ -193,39 +193,30 @@ An object of class "exametrika" containing the IRM results. See
 
 - n_class:
 
-  Optimal number of classes (new naming convention).
-
-- n_field:
-
-  Optimal number of fields (new naming convention).
-
-- em_cycle:
-
-  Number of EM algorithm iterations (new naming convention).
-
-- n_class:
-
   Optimal number of classes.
 
 - n_field:
 
   Optimal number of fields.
 
+- n_cycle, em_cycle:
+
+  Number of EM algorithm iterations.
+
 - EM_Cycle:
 
-  Number of EM algorithm iterations (deprecated, use em_cycle).
-
-- BRM:
-
-  Bicluster Reference Matrix
+  Number of EM algorithm iterations (deprecated, use `n_cycle`).
 
 - FRP:
 
-  Field Reference Profile
+  The Bicluster Reference Matrix (nfld x ncls) of correct-response
+  probabilities, as in
+  [`Biclustering`](https://kosugitti.github.io/exametrika/reference/Biclustering.md);
+  each row is the Field Reference Profile of that field.
 
 - FRPIndex:
 
-  Index of FFP includes the item location parameters B and Beta, the
+  Index of FRP includes the item location parameters B and Beta, the
   slope parameters A and Alpha, and the monotonicity indices C and
   Gamma.
 
@@ -233,22 +224,10 @@ An object of class "exametrika" containing the IRM results. See
 
   Test Reference Profile
 
-- FMP:
+- LRD, LCD:
 
-  Field Membership Profile
-
-- Students:
-
-  Rank Membership Profile matrix.The s-th row vector of \\\hat{M}\_R\\,
-  \\\hat{m}\_R\\, is the rank membership profile of Student s, namely
-  the posterior probability distribution representing the student's
-  belonging to the respective latent classes. It also includes the rank
-  with the maximum estimated membership probability, as well as the
-  rank-up odds and rank-down odds.
-
-- LRD:
-
-  Latent Rank Distribution. see also
+  Latent Rank/Class Distribution: the number of examinees assigned to
+  each class. see also
   [plot.exametrika](https://kosugitti.github.io/exametrika/reference/plot.exametrika.md)
 
 - LFD:
@@ -256,20 +235,33 @@ An object of class "exametrika" containing the IRM results. See
   Latent Field Distribution. see also
   [plot.exametrika](https://kosugitti.github.io/exametrika/reference/plot.exametrika.md)
 
-- RMD:
+- FieldEstimated:
 
-  Rank Membership Distribution.
+  Estimated field assignment for each item.
+
+- ClassEstimated:
+
+  Estimated class assignment for each examinee.
 
 - TestFitIndices:
 
   Overall fit index for the test.See also
   [TestFit](https://kosugitti.github.io/exametrika/reference/TestFit.md)
 
+- log_lik:
+
+  Log-likelihood the fit indices are built on.
+
 - elbo, log_lik_marginal, entropy, ICL:
 
   Variational fit quantities on the final assignment, as for
   [`Biclustering`](https://kosugitti.github.io/exametrika/reference/Biclustering.md).
   Since 2.2.0.
+
+- BIC_elbo:
+
+  `-2 * elbo + k * log(nobs)`, a BIC built on the evidence lower bound
+  (smaller is better). Since 2.3.0.
 
 For nominal data, the returned list includes:
 
@@ -303,15 +295,30 @@ For nominal data, the returned list includes:
 
 - FRP:
 
-  Field Reference Profile, a 3D array (nfld x ncls x maxQ).
+  The same array as `BCRM`, kept for compatibility.
+
+- BCRM:
+
+  Bicluster Category Reference Matrix, a 3D array (nfld x ncls x maxQ)
+  of category probabilities. Since 2.4.0.
 
 - LFD:
 
   Latent Field Distribution.
 
-- LCD:
+- LCD, LRD:
 
-  Latent Class Distribution.
+  Latent Class/Rank Distribution.
+
+- CMD, RMD:
+
+  Class/Rank Membership Distribution: column sums of the membership
+  probabilities.
+
+- BIC_elbo:
+
+  `-2 * elbo + k * log(nobs)`, a BIC built on the evidence lower bound
+  (smaller is better). Since 2.3.0.
 
 - FieldMembership:
 
@@ -399,7 +406,19 @@ For ordinal data, the returned list includes:
 
 - FRP:
 
-  Field Reference Profile (BCRM), a 3D array (nfld x ncls x maxQ).
+  The same array as `BCRM`, kept for compatibility.
+
+- BCRM:
+
+  Bicluster Category Reference Matrix, a 3D array (nfld x ncls x maxQ)
+  of category probabilities. Since 2.4.0.
+
+- BBRM:
+
+  Bicluster Boundary Reference Matrix, a 3D array (nfld x ncls x (maxQ +
+  1)) of upper-cumulative probabilities \\P(X \ge q)\\, of which `BCRM`
+  is the difference; boundaries named by the raw response codes. Since
+  2.4.0.
 
 - FRPIndex:
 
@@ -425,9 +444,23 @@ For ordinal data, the returned list includes:
 
   Latent Field Distribution.
 
-- LCD:
+- LCD, LRD:
 
-  Latent Class Distribution.
+  Latent Class/Rank Distribution.
+
+- CMD, RMD:
+
+  Class/Rank Membership Distribution: column sums of the membership
+  probabilities.
+
+- mic:
+
+  Logical: whether the monotonic increasing constraint was applied.
+
+- BIC_elbo:
+
+  `-2 * elbo + k * log(nobs)`, a BIC built on the evidence lower bound
+  (smaller is better). Since 2.3.0.
 
 - FieldMembership:
 
@@ -527,7 +560,12 @@ For rated data, the returned list includes:
 
 - FRP:
 
-  Field Reference Profile (BCRM), a 3D array (nfld x ncls x maxQ).
+  The same array as `BCRM`, kept for compatibility.
+
+- BCRM:
+
+  Bicluster Category Reference Matrix, a 3D array (nfld x ncls x maxQ)
+  of category probabilities. Since 2.4.0.
 
 - FieldFRP:
 
@@ -551,9 +589,18 @@ For rated data, the returned list includes:
 
   Latent Field Distribution.
 
-- LCD:
+- LCD, LRD:
 
-  Latent Class Distribution.
+  Latent Class/Rank Distribution.
+
+- CMD, RMD:
+
+  Class/Rank Membership Distribution: column sums of the membership
+  probabilities.
+
+- mic:
+
+  Logical: whether the monotonic increasing constraint was applied.
 
 - FieldMembership:
 
@@ -629,6 +676,20 @@ For rated data, the returned list includes:
 
   Logical; TRUE if Weakly Ordinal Alignment Condition is satisfied.
 
+## Details
+
+The classes of an IRM carry no order restriction. The number of classes
+is given a Chinese restaurant process prior, under which classes are
+exchangeable, so there is no counterpart of Ranklustering here
+(`method = "R"` of
+[`Biclustering`](https://kosugitti.github.io/exametrika/reference/Biclustering.md)).
+For binary data the classes are only relabelled after estimation, in
+ascending order of the unweighted sum of their field probabilities, and
+labelled `Rank1`, `Rank2`, ...; this is a sorting, not a constraint, and
+the Test Reference Profile (which weights the fields by their size) need
+not be monotone. For ordinal data `mic = TRUE` relabels the classes in
+the same cosmetic way.
+
 ## Examples
 
 ``` r
@@ -637,7 +698,7 @@ For rated data, the returned list includes:
 # gamma_c and gamma_f are concentration parameters for the Chinese Restaurant Process
 result <- Biclustering_IRM(J15S500, gamma_c = 1, gamma_f = 1)
 
-# Display the Bicluster Reference Matrix (BRM) as a heatmap
+# Display the data sorted by the estimated classes and fields
 plot(result, type = "Array")
 
 

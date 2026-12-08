@@ -27,7 +27,7 @@ and examinees into classes/ranks. The difference is specified via the
 Biclustering(J35S515, nfld = 5, ncls = 6, method = "B")
 #> Biclustering Analysis
 #> 
-#> Biclustering Reference Matrix Profile
+#> Bicluster Reference Matrix (FRP)
 #>        Class1 Class2 Class3 Class4 Class5 Class6
 #> Field1 0.6211 0.8643 0.8708 0.8975  0.951  1.000
 #> Field2 0.0615 0.3375 0.4122 0.9172  0.990  1.000
@@ -195,6 +195,29 @@ plot(result.IRM, type = "TRP")
 
 ## Biclustering for Polytomous Data
 
+### Reference matrices: binary and polytomous
+
+The estimated probabilities of a biclustering form a *reference matrix*;
+a row of it, read along the classes or ranks, is a *profile*. For binary
+data these are the terms of Shojima (2022): the Bicluster (Rankluster)
+Reference Matrix, returned as `FRP`, whose rows are the Field Reference
+Profiles. The book does not cover polytomous data, and exametrika
+extends the reference matrix in its own terms:
+
+| Data | Element | Size | Content |
+|----|----|----|----|
+| binary | `FRP` (Bicluster Reference Matrix) | F x C | P(correct) |
+| ordinal, nominal, rated | `BCRM` (Bicluster Category Reference Matrix) | F x C x Q | P(X = q) |
+| ordinal | `BBRM` (Bicluster Boundary Reference Matrix) | F x C x (Q + 1) | P(X \>= q) |
+
+The BCRM is the difference of the BBRM:
+`BCRM[f, c, q] = BBRM[f, c, q] - BBRM[f, c, q + 1]`. The order
+restriction of the isotonic Ranklustering is imposed on the BBRM. A
+field of polytomous data gives a C x Q table rather than a single line,
+so its profiles are drawn from the BCRM, as below. For polytomous data
+`FRP` is still returned, as the same array as `BCRM`, only for
+compatibility.
+
 ### Ordinal Data
 
 ``` r
@@ -204,8 +227,8 @@ result.B.ord
 plot(result.B.ord, type = "Array")
 ```
 
-FRP (Field Reference Profile) shows the expected score per field across
-latent ranks:
+`type = "FRP"` draws, for polytomous data, the expected score of each
+field across the latent ranks, computed from the BCRM:
 
 ``` r
 
@@ -271,7 +294,7 @@ result.B.rated <- Biclustering(J21S300, ncls = 5, nfld = 3, method = "R", maxite
 result.B.rated
 #> Ranklustering Analysis (Rated) [MIC]
 #> 
-#> Ranklustering Reference Matrix Profile (Nominal)
+#> Bicluster Category Reference Matrix (BCRM)
 #> For category 1 
 #>         Rank 1 Rank 2 Rank 3 Rank 4  Rank 5
 #> Field 1  0.106  0.348 0.2844 0.6616 0.70854
@@ -293,7 +316,7 @@ result.B.rated
 #> Field 2  0.325  0.210  0.211 0.0628 0.0707
 #> Field 3  0.304  0.154  0.218 0.0654 0.1060
 #> 
-#> Field Reference Profile (Binary)
+#> Field Reference Profile of correct responses (FieldFRP)
 #>         Rank 1 Rank 2 Rank 3 Rank 4 Rank 5
 #> Field 1  0.102  0.387  0.252  0.658  0.702
 #> Field 2  0.115  0.275  0.424  0.798  0.775

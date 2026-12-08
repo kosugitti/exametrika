@@ -110,6 +110,7 @@ test_that("polytomous Biclustering returns BCRM (= FRP); ordinal also the BBRM (
   expect_identical(nom$BCRM, nom$FRP)
   expect_output(print(nom), "Bicluster Category Reference Matrix \\(BCRM\\)")
   expect_output(print(iso), "Bicluster Boundary Reference Matrix \\(BBRM\\)")
+  expect_output(print(iso), "Expected score of each field \\(BFRP\\)")
   # rated: BCRM is the category array, FieldFRP the binary profile
   rat <- suppressMessages(Biclustering(
     head_rows_dat(J21S300, 120), ncls = 3, nfld = 2, verbose = FALSE

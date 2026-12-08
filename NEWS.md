@@ -24,6 +24,9 @@ names exametrika uses for them.
   BBRM, boundary by boundary (the all-1 and all-0 boundaries are left out).
   Rated data label the binary profile "Field Reference Profile of correct
   responses (FieldFRP)".
+  The table of field expected scores on ordinal data, headed "Boundary field
+  reference profile" although it holds no boundary probabilities, is now
+  "Expected score of each field (BFRP)".
 * The help of `Biclustering()` gives the terms in a table (Details), and the
   vignettes (biclustering, guide-ja) have the same table.
 * The help of the binary `Biclustering_IRM()` listed a `BRM` element that is

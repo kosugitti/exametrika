@@ -239,7 +239,7 @@ print_ordinal_biclustering_case <- function(x, digits, fit_indices = "both") {
   colnames(y) <- paste("Field", 1:x$n_field)
   print(round(y, digits))
 
-  cat("Boundary field reference profile\n")
+  cat("Expected score of each field (BFRP)\n")
   cat("Weighted\n")
   y <- x$BFRP$Weighted
   colnames(y) <- paste(x$msg, 1:x$n_class)

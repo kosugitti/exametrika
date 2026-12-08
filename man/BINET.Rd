@@ -97,6 +97,9 @@ its membership probability, class-up odds, and the field required for
 more.}
 \item{MG_FitIndices}{Multigroup as Null model.See also \link{TestFit}}
 \item{SM_FitIndices}{Saturated Model as Null model.See also \link{TestFit}}
+\item{TestFitIndices}{The same object as \code{MG_FitIndices}.}
+\item{ClassEstimated}{Estimated class assignment for each examinee.}
+\item{log_lik}{Log-likelihood of the model, the one the fit indices are built on.}
 }
 }
 \description{

@@ -13,7 +13,8 @@ print_biclustering_case <- function(x, digits) {
 
   cat(sprintf("%s Analysis%s\n\n", model_name, mic_suffix))
 
-  cat(paste(model_name, "Reference Matrix Profile\n"))
+  # Shojima (2022), Section 7.4.1: the matrix as a whole; its rows are the FRPs
+  cat(ifelse(x$model == 1, "Bicluster", "Rankluster"), "Reference Matrix (FRP)\n")
   print(x$FRP, digits = digits)
 
   cat("\nField Reference Profile Indices\n")
@@ -70,7 +71,7 @@ print_rated_biclustering_case <- function(x, digits) {
 
   cat(sprintf("%s Analysis (Rated)%s\n\n", model_name, mic_suffix))
 
-  cat(paste(model_name, "Reference Matrix Profile (Nominal)\n"))
+  cat("Bicluster Category Reference Matrix (BCRM)\n")
   for (q in seq_len(dim(x$FRP)[3])) {
     cat(paste("For category", q, "\n"))
     y <- x$FRP[, , q]
@@ -79,7 +80,7 @@ print_rated_biclustering_case <- function(x, digits) {
     print(y, digits = digits)
   }
 
-  cat(paste("\nField Reference Profile (Binary)\n"))
+  cat("\nField Reference Profile of correct responses (FieldFRP)\n")
   y <- x$FieldFRP
   colnames(y) <- paste(x$msg, 1:x$n_class)
   rownames(y) <- paste("Field", 1:x$n_field)
@@ -150,7 +151,7 @@ print_rated_biclustering_case <- function(x, digits) {
 #' @title Print helper: nominalBiclustering
 #' @noRd
 print_nominal_biclustering_case <- function(x, digits, fit_indices = "both") {
-  cat(paste("Biclustering Reference Matrix Profile\n"))
+  cat("Bicluster Category Reference Matrix (BCRM)\n")
   for (q in seq_len(dim(x$FRP)[3])) {
     cat(paste("For category", q, "\n"))
     y <- x$FRP[, , q]
@@ -200,13 +201,25 @@ print_ordinal_biclustering_case <- function(x, digits, fit_indices = "both") {
 
   cat(sprintf("%s Analysis%s\n\n", model_name, mic_suffix))
 
-  cat(paste(model_name, "Reference Matrix Profile\n"))
+  cat("Bicluster Category Reference Matrix (BCRM)\n")
   for (q in seq_len(dim(x$FRP)[3])) {
     cat(paste("For category", q, "\n"))
     y <- x$FRP[, , q]
     colnames(y) <- paste(x$msg, 1:x$n_class)
     rownames(y) <- paste("Field", 1:x$n_field)
     print(y, digits = digits)
+  }
+  if (!is.null(x$BBRM)) {
+    # the first (all 1) and last (all 0) boundaries carry no information
+    cat("\nBicluster Boundary Reference Matrix (BBRM)\n")
+    nb <- dim(x$BBRM)[3]
+    for (b in seq(2, nb - 1)) {
+      cat(paste("For boundary", dimnames(x$BBRM)[[3]][b], "\n"))
+      y <- x$BBRM[, , b]
+      colnames(y) <- paste(x$msg, 1:x$n_class)
+      rownames(y) <- paste("Field", 1:x$n_field)
+      print(y, digits = digits)
+    }
   }
   y <- rbind(x$TRP, x$LRD, x$CMD)
   rownames(y) <- c(
@@ -263,7 +276,7 @@ print_ordinal_biclustering_case <- function(x, digits, fit_indices = "both") {
 #' @title Print helper: IRM
 #' @noRd
 print_irm_case <- function(x, digits) {
-  cat(paste("Bicluster Reference Matrix\n"))
+  cat("Bicluster Reference Matrix (FRP)\n")
   print(x$FRP, digits = digits)
 
   y <- rbind(x$TRP, x$LCD)

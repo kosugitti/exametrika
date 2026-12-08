@@ -43,15 +43,15 @@
 #' @return
 #' \describe{
 #'  \item{adj}{Optimal adjacency matrix}
-#'  \item{testlength}{Length of the test. The number of items included in the test.}
-#'  \item{TestFitIndices}{Overall fit index for the test.See also [TestFit]}
+#'  \item{g}{The same DAG as an igraph object. Will be dropped in 3.0.0; use \code{adj}.}
 #'  \item{nobs}{Sample size. The number of rows in the dataset.}
 #'  \item{testlength}{Length of the test. The number of items included in the test.}
 #'  \item{crr}{correct response ratio}
 #'  \item{TestFitIndices}{Overall fit index for the test.See also [TestFit]}
-#'  \item{adj}{Adjacency matrix}
 #'  \item{param}{Learned Parameters}
 #'  \item{CCRR_table}{Correct Response Rate tables}
+#'  \item{acyclicFLG, connectedFLG}{1 if the graph is acyclic / (weakly) connected, 0 otherwise.}
+#'  \item{log_lik}{Log-likelihood of the model, the one the fit indices are built on.}
 #' }
 #' @importFrom stats rbinom
 #' @examples
@@ -295,14 +295,15 @@ BNM_GA <- function(U, na = NULL, Z = NULL, w = NULL,
 #' @return
 #' \describe{
 #'  \item{adj}{Optimal adjacency matrix}
-#'  \item{testlength}{Length of the test. The number of items included in the test.}
-#'  \item{TestFitIndices}{Overall fit index for the test.See also [TestFit]}
+#'  \item{g}{The same DAG as an igraph object. Will be dropped in 3.0.0; use \code{adj}.}
 #'  \item{nobs}{Sample size. The number of rows in the dataset.}
 #'  \item{testlength}{Length of the test. The number of items included in the test.}
 #'  \item{crr}{correct response ratio}
 #'  \item{TestFitIndices}{Overall fit index for the test.See also [TestFit]}
 #'  \item{param}{Learned Parameters}
 #'  \item{CCRR_table}{Correct Response Rate tables}
+#'  \item{acyclicFLG, connectedFLG}{1 if the graph is acyclic / (weakly) connected, 0 otherwise.}
+#'  \item{log_lik}{Log-likelihood of the model, the one the fit indices are built on.}
 #' }
 #' @references Fukuda, S., Yamanaka, Y., & Yoshihiro, T. (2014). A Probability-based evolutionary
 #'  algorithm with mutations to learn Bayesian networks. International Journal of Artificial

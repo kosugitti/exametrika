@@ -207,6 +207,10 @@ LD_param_est <- function(tmp, adj_list, classRefMat, ncls, smoothpost, beta1 = 2
 #'  \item{CCRR_table}{Correct Response Rate tables}
 #'  \item{Students}{Student information. It includes estimated class
 #'  membership, probability of class membership, RUO, and RDO.}
+#'  \item{n_class}{Number of latent classes/ranks.}
+#'  \item{log_lik}{Log-likelihood of the model, the one the fit indices are built on.}
+#'  \item{SOACflg, WOACflg}{Logical flags: whether the strongly / weakly ordinal
+#'    alignment condition is satisfied.}
 #' }
 #' @examples
 #' \donttest{

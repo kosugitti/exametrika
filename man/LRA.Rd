@@ -133,6 +133,12 @@ containing the following common elements:
 \item{converge}{Logical value indicating whether the algorithm converged within maxiter
 iterations. The SOM method has no convergence criterion and runs its annealing schedule
 to completion, so this is TRUE unless BIC.check early stopping failed to trigger.}
+\item{method}{Binary and ordinal data. The estimation method used
+(\code{"isotonic"}, \code{"GTM"} or \code{"SOM"}).}
+\item{mic}{Logical: whether the monotonic increasing constraint was applied.}
+\item{mixing, RankWeight}{Binary data only. \code{"equal"} or
+\code{"estimate"}, and the rank weights used in the fit (\eqn{1/R} each,
+or the estimated mixing proportions).}
 \item{TRP}{Test Reference Profile vector showing expected scores at each rank.}
 \item{LRD}{Latent Rank Distribution vector showing the number of examinees at each rank.}
 \item{RMD}{Rank Membership Distribution vector showing the sum of probabilities for each rank.}
@@ -140,6 +146,9 @@ to completion, so this is TRUE unless BIC.check early stopping failed to trigger
 examinees belonging to each rank, along with their estimated ranks and odds ratios.}
 \item{ItemFitIndices}{Fit indices for each item. See also \code{\link{ItemFit}}.}
 \item{TestFitIndices}{Overall fit indices for the test. See also \code{\link{TestFit}}.}
+\item{log_lik}{Log-likelihood the fit indices are built on.}
+\item{BIC_elbo}{\code{-2 * elbo + k * log(nobs)}, a BIC built on the evidence
+lower bound (smaller is better). Since 2.3.0.}
 \item{elbo}{Evidence lower bound of the observed-data log-likelihood under the
 posterior memberships the EM produced. Exact (equal to the observed-data
 log-likelihood) for a one-mode model; a lower bound for biclustering, where

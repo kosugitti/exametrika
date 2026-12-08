@@ -88,6 +88,9 @@ rank membership profile of Student s, namely the posterior probability distribut
 belonging to the respective latent classes. It also includes the rank with the maximum estimated membership probability,
 as well as the rank-up odds and rank-down odds.}
 \item{TestFitIndices}{Overall fit index for the test.See also \link{TestFit}}
+\item{log_lik}{Log-likelihood of the model, the one the fit indices are built on.}
+\item{SOACflg, WOACflg}{Logical flags: whether the strongly / weakly ordinal
+alignment condition is satisfied.}
 }
 }
 \description{

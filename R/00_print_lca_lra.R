@@ -29,7 +29,7 @@ print_rated_lca_case <- function(x, digits, fit_indices = "both") {
   print_variational_block(x, digits)
   if (fit_indices %in% c("both", "pattern")) {
     cat("\nNominal layer (all categories), response-pattern based\n")
-    y <- unclass(x$TestFitIndicesNominal)
+    y <- unclass(x$TestFitIndices_nominal)
     y <- t(as.data.frame(y))
     colnames(y) <- "value"
     print(round(y, digits))

@@ -86,3 +86,16 @@ test_that("Biclustering(maxiter) reaches the EM loop", {
   expect_lt(short$n_cycle, 10L)
   expect_false(short$converge)
 })
+
+test_that("binary print heads the matrix with the book's name (2.4.0)", {
+  fit <- suppressMessages(Biclustering(tiny_common_bicl,
+    ncls = 3, nfld = 2, method = "B", verbose = FALSE
+  ))
+  rank <- suppressMessages(Biclustering(tiny_common_bicl,
+    ncls = 3, nfld = 2, method = "R", verbose = FALSE
+  ))
+  expect_output(print(rank), "Rankluster Reference Matrix \\(FRP\\)")
+  expect_output(print(fit), "Bicluster Reference Matrix \\(FRP\\)")
+  expect_null(fit$BCRM)
+  expect_null(fit$BBRM)
+})

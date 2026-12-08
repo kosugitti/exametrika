@@ -18,7 +18,13 @@
 #'  \item{n_class}{Optimal number of classes.}
 #'  \item{n_field}{Optimal number of fields.}
 #'  \item{n_cycle}{Number of EM algorithm iterations.}
-#'  \item{FRP}{Field Reference Profile (BCRM), a 3D array (nfld x ncls x maxQ).}
+#'  \item{FRP}{The same array as \code{BCRM}, kept for compatibility.}
+#'  \item{BCRM}{Bicluster Category Reference Matrix, a 3D array (nfld x ncls x maxQ)
+#'    of category probabilities. Since 2.4.0.}
+#'  \item{BBRM}{Bicluster Boundary Reference Matrix, a 3D array
+#'    (nfld x ncls x (maxQ + 1)) of upper-cumulative probabilities
+#'    \eqn{P(X \ge q)}, of which \code{BCRM} is the difference; boundaries
+#'    named by the raw response codes. Since 2.4.0.}
 #'  \item{FRPIndex}{Index of FRP includes the item location parameters B and Beta,
 #'  the slope parameters A and Alpha, and the monotonicity indices C and Gamma.}
 #'  \item{TRP}{Test Reference Profile, computed from the model (since 2.2.0).}
@@ -27,7 +33,12 @@
 #'  \item{BFRP}{Bicluster Field Reference Profile (expected scores), a list with
 #'  Weighted and Observed components.}
 #'  \item{LFD}{Latent Field Distribution.}
-#'  \item{LCD}{Latent Class Distribution.}
+#'  \item{LCD, LRD}{Latent Class/Rank Distribution.}
+#'  \item{CMD, RMD}{Class/Rank Membership Distribution: column sums of the
+#'    membership probabilities.}
+#'  \item{mic}{Logical: whether the monotonic increasing constraint was applied.}
+#'  \item{BIC_elbo}{\code{-2 * elbo + k * log(nobs)}, a BIC built on the evidence
+#'    lower bound (smaller is better). Since 2.3.0.}
 #'  \item{FieldMembership}{Field membership probability matrix.}
 #'  \item{ClassMembership}{Class membership probability matrix.}
 #'  \item{FieldEstimated}{Estimated field assignment for each item.}
@@ -69,6 +80,8 @@ Biclustering_IRM.ordinal <- function(U,
   tmp <- U
   # Codes are shifted, not renumbered per item: a field's items share the
   # block probabilities, so category q must mean the same on every item.
+  # offset of the raw codes, to name the BBRM boundaries by them
+  cat_shift <- category_shift(tmp$Q)
   tmp$Q <- shift_category_codes(tmp$Q)
 
   nitems <- NCOL(tmp$Q)
@@ -420,6 +433,17 @@ Biclustering_IRM.ordinal <- function(U,
   msg <- "Rank"
   # Field x class/rank x category, named as the rated fits name theirs
   dimnames(BCRM) <- list(paste0("Field", 1:nfld), paste0(msg, 1:ncls), paste0("Cat", 1:maxQ))
+  # Bicluster Boundary Reference Matrix, P(X >= q), from the final BCRM;
+  # boundaries named by the raw codes as in the ordinal Biclustering
+  BBRM_out <- array(0, dim = c(nfld, ncls, maxQ + 1))
+  for (q in maxQ:1) {
+    BBRM_out[, , q] <- BCRM[, , q] + BBRM_out[, , q + 1]
+  }
+  BBRM_out[, , 1] <- 1
+  dimnames(BBRM_out) <- list(
+    paste0("Field", 1:nfld), paste0(msg, 1:ncls),
+    paste0(">=", seq_len(maxQ + 1) - cat_shift)
+  )
   ret <- structure(list(
     Q = tmp$Q,
     Z = tmp$Z,
@@ -434,6 +458,8 @@ Biclustering_IRM.ordinal <- function(U,
     LRD = clsdist,
     LCD = clsdist,
     FRP = BCRM,
+    BCRM = BCRM,
+    BBRM = BBRM_out,
     FRPIndex = FRPIndex,
     TRP = TRP,
     TRP_empirical = TRP_empirical,

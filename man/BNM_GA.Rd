@@ -63,15 +63,15 @@ The default is null, and no output is written to the file.}
 \value{
 \describe{
 \item{adj}{Optimal adjacency matrix}
-\item{testlength}{Length of the test. The number of items included in the test.}
-\item{TestFitIndices}{Overall fit index for the test.See also \link{TestFit}}
+\item{g}{The same DAG as an igraph object. Will be dropped in 3.0.0; use \code{adj}.}
 \item{nobs}{Sample size. The number of rows in the dataset.}
 \item{testlength}{Length of the test. The number of items included in the test.}
 \item{crr}{correct response ratio}
 \item{TestFitIndices}{Overall fit index for the test.See also \link{TestFit}}
-\item{adj}{Adjacency matrix}
 \item{param}{Learned Parameters}
 \item{CCRR_table}{Correct Response Rate tables}
+\item{acyclicFLG, connectedFLG}{1 if the graph is acyclic / (weakly) connected, 0 otherwise.}
+\item{log_lik}{Log-likelihood of the model, the one the fit indices are built on.}
 }
 }
 \description{

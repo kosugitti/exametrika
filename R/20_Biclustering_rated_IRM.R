@@ -12,14 +12,19 @@
 #'  \item{n_class}{Optimal number of classes.}
 #'  \item{n_field}{Optimal number of fields.}
 #'  \item{n_cycle}{Number of EM algorithm iterations.}
-#'  \item{FRP}{Field Reference Profile (BCRM), a 3D array (nfld x ncls x maxQ).}
+#'  \item{FRP}{The same array as \code{BCRM}, kept for compatibility.}
+#'  \item{BCRM}{Bicluster Category Reference Matrix, a 3D array (nfld x ncls x maxQ)
+#'    of category probabilities. Since 2.4.0.}
 #'  \item{FieldFRP}{Field Reference Profile based on binary correct rates (nfld x ncls).}
 #'  \item{quasiFRP}{Item-level correct response rate per class (nitems x ncls).}
 #'  \item{FRPIndex}{Index of FRP includes the item location parameters B and Beta,
 #'  the slope parameters A and Alpha, and the monotonicity indices C and Gamma.}
 #'  \item{TRP}{Test Reference Profile.}
 #'  \item{LFD}{Latent Field Distribution.}
-#'  \item{LCD}{Latent Class Distribution.}
+#'  \item{LCD, LRD}{Latent Class/Rank Distribution.}
+#'  \item{CMD, RMD}{Class/Rank Membership Distribution: column sums of the
+#'    membership probabilities.}
+#'  \item{mic}{Logical: whether the monotonic increasing constraint was applied.}
 #'  \item{FieldMembership}{Field membership probability matrix.}
 #'  \item{ClassMembership}{Class membership probability matrix.}
 #'  \item{FieldEstimated}{Estimated field assignment for each item.}
@@ -225,6 +230,7 @@ Biclustering_IRM.rated <- function(U,
     LRD = clsdist,
     LCD = clsdist,
     FRP = FRP,
+    BCRM = FRP,
     FieldFRP = FieldFRP,
     quasiFRP = quasiFRP,
     FRPIndex = FRPIndex,

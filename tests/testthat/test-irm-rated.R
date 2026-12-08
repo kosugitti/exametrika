@@ -319,3 +319,8 @@ test_that("rated IRM full-data run keeps its structure (CI only)", {
   expect_true(all(abs(rowSums(full$FieldMembership) - 1) < 1e-8))
   expect_true(all(full$FRP >= 0 & full$FRP <= 1))
 })
+
+test_that("Rated IRM returns BCRM (= FRP) and no BBRM (2.4.0)", {
+  expect_identical(result_rirm$BCRM, result_rirm$FRP)
+  expect_null(result_rirm$BBRM)
+})

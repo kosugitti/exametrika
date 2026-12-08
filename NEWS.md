@@ -1,5 +1,65 @@
 # exametrika 2.4.0 (development)
 
+## Reference matrices: binary keeps `FRP`, polytomous returns `BCRM` and `BBRM`
+
+The estimated probabilities of a biclustering are a reference matrix; a row of
+it, read along the classes or ranks, is a profile. Binary data keep the terms
+of Shojima (2022); polytomous data, which the book does not cover, now get the
+names exametrika uses for them.
+
+* `Biclustering()` and `Biclustering_IRM()` on ordinal, nominal and rated data
+  return `BCRM`, the Bicluster Category Reference Matrix (field x class/rank x
+  category, P(X = q)). On ordinal data they also return `BBRM`, the Bicluster
+  Boundary Reference Matrix (field x class/rank x (categories + 1),
+  P(X >= q)), of which the BCRM is the difference; its third dimension is
+  named by the raw response codes, as in `RankUpShift`. The order restriction
+  of the isotonic Ranklustering is imposed on the BBRM.
+* For polytomous data `FRP` is still returned, as the same array as `BCRM`,
+  for compatibility (ggExametrika and shinyExametrika read it). Whether to
+  drop it is left to 3.0.0. Binary data are unchanged: `FRP` only.
+* `print()` heads each table with its name: "Bicluster (Rankluster) Reference
+  Matrix (FRP)" for binary data (Shojima, 2022, Section 7.4.1; it was
+  "Biclustering Reference Matrix Profile" and the like), "Bicluster Category
+  Reference Matrix (BCRM)" for polytomous data, and on ordinal data also the
+  BBRM, boundary by boundary (the all-1 and all-0 boundaries are left out).
+  Rated data label the binary profile "Field Reference Profile of correct
+  responses (FieldFRP)".
+* The help of `Biclustering()` gives the terms in a table (Details), and the
+  vignettes (biclustering, guide-ja) have the same table.
+* The help of the binary `Biclustering_IRM()` listed a `BRM` element that is
+  not returned; the matrix is `FRP`, and the help now says so. The example's
+  comment called the Array plot a heatmap of that matrix; it is the data
+  sorted by class and field.
+
+Estimates are unchanged.
+
+## Documentation: return values checked against what is returned
+
+The `@return` section of every help page was compared with the names of the
+object each function returns.
+
+* Entries that were documented but not returned are gone or corrected:
+  `FMP`, `Students` and `RMD` of the binary `Biclustering_IRM()` (and its
+  duplicated `n_class`/`n_field` entries and the "FFP" typo); `Studens`
+  (for `Students`) of `LDLRA_PBIL()`; `Variance` of `ScoreReport()`.
+* `LCA()` now says which elements belong to which response type: `TRP` and
+  `IRP` are for binary and rated data, `ItemFitIndices` for binary data,
+  `ICRP` for nominal and rated data, `CA` for rated data. Rated fits return the
+  variational quantities of the nominal layer as `elbo_nominal` etc. and not
+  under the plain names; the help (also of `Biclustering()`) warns that
+  `fit$elbo` then silently returns `elbo_nominal` by partial matching.
+* Returned but undocumented elements are now documented: `BIC_elbo`
+  (Biclustering, IRM, LCA, LRA); `estimation`, `BFRP`, `quasiFRP` and
+  `TestFitIndices_nominal` (Biclustering); `method`, `mic`, `mixing`,
+  `RankWeight` (LRA); `log_lik` (IRT, BNM family, LDLRA, LDB, BINET, LCA,
+  LRA); `acyclicFLG`/`connectedFLG` (BNM family); `SOACflg`/`WOACflg` (LDLRA,
+  LDB); `ClassEstimated` and `TestFitIndices` (BINET); `m_dropped`, `n_class`
+  and `caveat` (`M2()`); the membership distributions of the polytomous IRM;
+  `Alpha` for `TestStatistics()` on ordinal data.
+* `LCA()` on rated data returns the nominal-layer fit indices as
+  `TestFitIndices_nominal`, the name `Biclustering()` uses. The older
+  `TestFitIndicesNominal` is still returned and will be dropped in 3.0.0.
+
 ## New: `BNM_exact()`, exact structure learning for BNM
 
 `BNM_exact()` returns the DAG with the smallest BIC among all DAGs whose edges

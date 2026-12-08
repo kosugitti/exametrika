@@ -203,7 +203,6 @@ polychoric_likelihood <- function(rho, mat) {
 #'   \item{Mean}{Average score across all examinees}
 #'   \item{Median}{Median score}
 #'   \item{SD}{Standard deviation of test scores}
-#'   \item{Variance}{Variance of test scores}
 #'   \item{Skewness}{Skewness of the score distribution (measure of asymmetry)}
 #'   \item{Kurtosis}{Kurtosis of the score distribution (measure of tail extremity)}
 #'   \item{Min}{Minimum score obtained}

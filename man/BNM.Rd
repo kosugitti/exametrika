@@ -46,6 +46,8 @@ it is converted to the exametrika class with the \link{dataFormat} function.}
 \item{g}{The same DAG as an igraph object. Will be dropped in 3.0.0; use \code{adj}.}
 \item{param}{Learned Parameters}
 \item{CCRR_table}{Correct Response Rate tables}
+\item{acyclicFLG, connectedFLG}{1 if the graph is acyclic / (weakly) connected, 0 otherwise.}
+\item{log_lik}{Log-likelihood of the model, the one the fit indices are built on.}
 }
 }
 \description{

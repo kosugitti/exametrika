@@ -378,3 +378,19 @@ test_that("ordinal IRM full-data run keeps its structure (CI only)", {
   expect_true(all(abs(rowSums(full$FieldMembership) - 1) < 1e-8))
   expect_true(all(full$FRP >= 0 & full$FRP <= 1))
 })
+
+test_that("Ordinal IRM returns BCRM (= FRP) and the BBRM (2.4.0)", {
+  expect_identical(result_oirm$BCRM, result_oirm$FRP)
+  B <- result_oirm$BBRM
+  maxQ <- dim(result_oirm$FRP)[3]
+  expect_equal(dim(B), c(dim(result_oirm$FRP)[1:2], maxQ + 1))
+  # J35S500 is coded 1..5, so the boundaries run from >=1 (always 1) to >=6
+  expect_equal(dimnames(B)[[3]], paste0(">=", 1:6))
+  expect_true(all(B[, , 1] == 1))
+  expect_true(all(B[, , maxQ + 1] == 0))
+  expect_equal(
+    unname(B[, , 1:maxQ] - B[, , 2:(maxQ + 1)]), unname(result_oirm$FRP),
+    tolerance = 1e-10
+  )
+  expect_output(print(result_oirm), "Bicluster Boundary Reference Matrix \\(BBRM\\)")
+})

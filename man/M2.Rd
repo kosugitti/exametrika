@@ -52,6 +52,13 @@ degrees of freedom.}
 \item{m}{Number of margins used: the free categories of every item, plus one
 entry for each combination of a free category of one item with a free
 category of another.}
+\item{m_dropped}{Number of directions among the margins left out because
+the covariance matrix of the margins was (near) singular there; \code{m}
+is the number kept.}
+\item{n_class}{Number of latent classes/ranks of the fit.}
+\item{caveat}{\code{NA}, or a sentence saying why the statistic is
+descriptive only for this fit (order restriction, filter smoothing,
+a field partition treated as given, missing data).}
 \item{n_param}{Number of model parameters, \code{ncls * sum(ncat - 1)}
 (for a Biclustering, one set per field instead of per item). The class
 proportions are fixed at 1/C and not counted, except for a Biclustering

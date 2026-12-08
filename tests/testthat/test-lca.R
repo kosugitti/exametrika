@@ -304,6 +304,8 @@ test_that("rated LCA reports both layers of fit", {
   # nominal layer has information criteria only
   expect_true(is.na(rated_model()$TestFitIndicesNominal$model_Chi_sq))
   expect_true(is.finite(rated_model()$TestFitIndicesNominal$BIC))
+  # 2.4.0: the name shared with Biclustering; the older one is kept until 3.0.0
+  expect_identical(rated_model()$TestFitIndices_nominal, rated_model()$TestFitIndicesNominal)
 })
 
 test_that("rated LCA does not sort classes by correct rate", {

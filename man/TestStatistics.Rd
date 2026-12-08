@@ -50,7 +50,10 @@ For binary data, a list of class c("exametrika", "TestStatistics") containing:
 }
 
 For ordinal and rated data, the function calls \code{\link{ScoreReport}} and returns
-its result. See \code{\link{ScoreReport}} for details of the returned object.
+its result (\code{SampleSize}, \code{TestLength}, \code{Median}, \code{Max}, \code{Min},
+\code{Range}, \code{Mean}, \code{SD}, \code{Skewness}, \code{Kurtosis} and
+Cronbach's \code{Alpha}; no \code{Variance}, quartiles or stanine). See
+\code{\link{ScoreReport}} for details of the returned object.
 
 For nominal data, an error is returned as this function does not support nominal data.
 }

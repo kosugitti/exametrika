@@ -56,8 +56,12 @@
 #'  \item{TestFitIndices}{Overall fit index for the test.See also [TestFit]}
 #'  \item{Estimation_table}{Estimated parameters tables.}
 #'  \item{CCRR_table}{Correct Response Rate tables}
-#'  \item{Studens}{Student information. It includes estimated class
+#'  \item{Students}{Student information. It includes estimated class
 #'  membership, probability of class membership, RUO, and RDO.}
+#'  \item{n_class}{Number of latent classes/ranks.}
+#'  \item{log_lik}{Log-likelihood of the model, the one the fit indices are built on.}
+#'  \item{SOACflg, WOACflg}{Logical flags: whether the strongly / weakly ordinal
+#'    alignment condition is satisfied.}
 #' }
 #' @references Fukuda, S., Yamanaka, Y., & Yoshihiro, T. (2014). A Probability-based evolutionary
 #'  algorithm with mutations to learn Bayesian networks. International Journal of Artificial

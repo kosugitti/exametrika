@@ -138,28 +138,27 @@ See \code{Biclustering_IRM.binary} or \code{Biclustering_IRM.nominal} for detail
 \item{nobs}{Sample size. The number of rows in the dataset.}
 \item{msg}{A character string indicating the model type. }
 \item{testlength}{Length of the test. The number of items included in the test.}
-\item{n_class}{Optimal number of classes (new naming convention).}
-\item{n_field}{Optimal number of fields (new naming convention).}
-\item{em_cycle}{Number of EM algorithm iterations (new naming convention).}
 \item{n_class}{Optimal number of classes.}
 \item{n_field}{Optimal number of fields.}
-\item{EM_Cycle}{Number of EM algorithm iterations (deprecated, use em_cycle).}
-\item{BRM}{Bicluster Reference Matrix}
-\item{FRP}{Field Reference Profile}
-\item{FRPIndex}{Index of FFP includes the item location parameters B and Beta,
+\item{n_cycle, em_cycle}{Number of EM algorithm iterations.}
+\item{EM_Cycle}{Number of EM algorithm iterations (deprecated, use \code{n_cycle}).}
+\item{FRP}{The Bicluster Reference Matrix (nfld x ncls) of correct-response
+probabilities, as in \code{\link{Biclustering}}; each row is the Field
+Reference Profile of that field.}
+\item{FRPIndex}{Index of FRP includes the item location parameters B and Beta,
 the slope parameters A and Alpha, and the monotonicity indices C and Gamma.}
 \item{TRP}{Test Reference Profile}
-\item{FMP}{Field Membership Profile}
-\item{Students}{Rank Membership Profile matrix.The s-th row vector of \eqn{\hat{M}_R}, \eqn{\hat{m}_R}, is the
-rank membership profile of Student s, namely the posterior probability distribution representing the student's
-belonging to the respective latent classes. It also includes the rank with the maximum estimated membership probability,
-as well as the rank-up odds and rank-down odds.}
-\item{LRD}{Latent Rank Distribution. see also \link{plot.exametrika}}
+\item{LRD, LCD}{Latent Rank/Class Distribution: the number of examinees
+assigned to each class. see also \link{plot.exametrika}}
 \item{LFD}{Latent Field Distribution. see also \link{plot.exametrika}}
-\item{RMD}{Rank Membership Distribution.}
+\item{FieldEstimated}{Estimated field assignment for each item.}
+\item{ClassEstimated}{Estimated class assignment for each examinee.}
 \item{TestFitIndices}{Overall fit index for the test.See also \link{TestFit}}
+\item{log_lik}{Log-likelihood the fit indices are built on.}
 \item{elbo, log_lik_marginal, entropy, ICL}{Variational fit quantities on the
 final assignment, as for \code{\link{Biclustering}}. Since 2.2.0.}
+\item{BIC_elbo}{\code{-2 * elbo + k * log(nobs)}, a BIC built on the evidence
+lower bound (smaller is better). Since 2.3.0.}
 }
 
 For nominal data, the returned list includes:
@@ -171,9 +170,15 @@ For nominal data, the returned list includes:
 \item{n_class}{Optimal number of classes.}
 \item{n_field}{Optimal number of fields.}
 \item{n_cycle}{Number of EM algorithm iterations.}
-\item{FRP}{Field Reference Profile, a 3D array (nfld x ncls x maxQ).}
+\item{FRP}{The same array as \code{BCRM}, kept for compatibility.}
+\item{BCRM}{Bicluster Category Reference Matrix, a 3D array (nfld x ncls x maxQ)
+of category probabilities. Since 2.4.0.}
 \item{LFD}{Latent Field Distribution.}
-\item{LCD}{Latent Class Distribution.}
+\item{LCD, LRD}{Latent Class/Rank Distribution.}
+\item{CMD, RMD}{Class/Rank Membership Distribution: column sums of the
+membership probabilities.}
+\item{BIC_elbo}{\code{-2 * elbo + k * log(nobs)}, a BIC built on the evidence
+lower bound (smaller is better). Since 2.3.0.}
 \item{FieldMembership}{Field membership probability matrix.}
 \item{ClassMembership}{Class membership probability matrix.}
 \item{FieldEstimated}{Estimated field assignment for each item.}
@@ -205,7 +210,13 @@ For ordinal data, the returned list includes:
 \item{n_class}{Optimal number of classes.}
 \item{n_field}{Optimal number of fields.}
 \item{n_cycle}{Number of EM algorithm iterations.}
-\item{FRP}{Field Reference Profile (BCRM), a 3D array (nfld x ncls x maxQ).}
+\item{FRP}{The same array as \code{BCRM}, kept for compatibility.}
+\item{BCRM}{Bicluster Category Reference Matrix, a 3D array (nfld x ncls x maxQ)
+of category probabilities. Since 2.4.0.}
+\item{BBRM}{Bicluster Boundary Reference Matrix, a 3D array
+(nfld x ncls x (maxQ + 1)) of upper-cumulative probabilities
+\eqn{P(X \ge q)}, of which \code{BCRM} is the difference; boundaries
+named by the raw response codes. Since 2.4.0.}
 \item{FRPIndex}{Index of FRP includes the item location parameters B and Beta,
 the slope parameters A and Alpha, and the monotonicity indices C and Gamma.}
 \item{TRP}{Test Reference Profile, computed from the model (since 2.2.0).}
@@ -214,7 +225,12 @@ of the class members). Since 2.2.0.}
 \item{BFRP}{Bicluster Field Reference Profile (expected scores), a list with
 Weighted and Observed components.}
 \item{LFD}{Latent Field Distribution.}
-\item{LCD}{Latent Class Distribution.}
+\item{LCD, LRD}{Latent Class/Rank Distribution.}
+\item{CMD, RMD}{Class/Rank Membership Distribution: column sums of the
+membership probabilities.}
+\item{mic}{Logical: whether the monotonic increasing constraint was applied.}
+\item{BIC_elbo}{\code{-2 * elbo + k * log(nobs)}, a BIC built on the evidence
+lower bound (smaller is better). Since 2.3.0.}
 \item{FieldMembership}{Field membership probability matrix.}
 \item{ClassMembership}{Class membership probability matrix.}
 \item{FieldEstimated}{Estimated field assignment for each item.}
@@ -249,14 +265,19 @@ For rated data, the returned list includes:
 \item{n_class}{Optimal number of classes.}
 \item{n_field}{Optimal number of fields.}
 \item{n_cycle}{Number of EM algorithm iterations.}
-\item{FRP}{Field Reference Profile (BCRM), a 3D array (nfld x ncls x maxQ).}
+\item{FRP}{The same array as \code{BCRM}, kept for compatibility.}
+\item{BCRM}{Bicluster Category Reference Matrix, a 3D array (nfld x ncls x maxQ)
+of category probabilities. Since 2.4.0.}
 \item{FieldFRP}{Field Reference Profile based on binary correct rates (nfld x ncls).}
 \item{quasiFRP}{Item-level correct response rate per class (nitems x ncls).}
 \item{FRPIndex}{Index of FRP includes the item location parameters B and Beta,
 the slope parameters A and Alpha, and the monotonicity indices C and Gamma.}
 \item{TRP}{Test Reference Profile.}
 \item{LFD}{Latent Field Distribution.}
-\item{LCD}{Latent Class Distribution.}
+\item{LCD, LRD}{Latent Class/Rank Distribution.}
+\item{CMD, RMD}{Class/Rank Membership Distribution: column sums of the
+membership probabilities.}
+\item{mic}{Logical: whether the monotonic increasing constraint was applied.}
 \item{FieldMembership}{Field membership probability matrix.}
 \item{ClassMembership}{Class membership probability matrix.}
 \item{FieldEstimated}{Estimated field assignment for each item.}
@@ -291,13 +312,25 @@ fields F. It dispatches to the appropriate method based on the data type:
 binary, ordinal, or nominal. For binary data, see Section 7.8 in Shojima(2022).
 For nominal data, a Dirichlet-Multinomial collapsed Gibbs sampler is used.
 }
+\details{
+The classes of an IRM carry no order restriction. The number of classes is
+given a Chinese restaurant process prior, under which classes are
+exchangeable, so there is no counterpart of Ranklustering here
+(\code{method = "R"} of \code{\link{Biclustering}}). For binary data the
+classes are only relabelled after estimation, in ascending order of the
+unweighted sum of their field probabilities, and labelled \code{Rank1},
+\code{Rank2}, ...; this is a sorting, not a constraint, and the Test
+Reference Profile (which weights the fields by their size) need not be
+monotone. For ordinal data \code{mic = TRUE} relabels the classes in the
+same cosmetic way.
+}
 \examples{
 \donttest{
 # Fit a Biclustering model with automatic structure learning using IRM
 # gamma_c and gamma_f are concentration parameters for the Chinese Restaurant Process
 result <- Biclustering_IRM(J15S500, gamma_c = 1, gamma_f = 1)
 
-# Display the Bicluster Reference Matrix (BRM) as a heatmap
+# Display the data sorted by the estimated classes and fields
 plot(result, type = "Array")
 
 # Plot Field Reference Profiles (FRP) in a 3-column grid

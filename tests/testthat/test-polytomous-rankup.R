@@ -76,3 +76,45 @@ test_that("plot draws RankUpShift and RankOdds", {
   expect_true(file.exists(tf))
   expect_no_error(plot(fit, type = "RankOdds", filename = tf))
 })
+
+test_that("polytomous Biclustering returns BCRM (= FRP); ordinal also the BBRM (2.4.0)", {
+  chk <- function(fit, prefix) {
+    B <- fit$BBRM
+    expect_identical(fit$BCRM, fit$FRP)
+    maxQ <- dim(fit$FRP)[3]
+    expect_equal(dim(B), c(dim(fit$FRP)[1:2], maxQ + 1))
+    expect_equal(dimnames(B)[[1]], c("Field1", "Field2"))
+    expect_equal(dimnames(B)[[2]], paste0(prefix, seq_len(dim(B)[2])))
+    # the data are coded 0..3: boundaries >=0 (always 1) to >=4 (always 0)
+    expect_equal(dimnames(B)[[3]], paste0(">=", 0:4))
+    expect_true(all(B[, , 1] == 1))
+    expect_true(all(B[, , maxQ + 1] == 0))
+    expect_equal(
+      unname(B[, , 1:maxQ] - B[, , 2:(maxQ + 1)]), unname(fit$FRP),
+      tolerance = 1e-10
+    )
+    return(B)
+  }
+  iso <- rfit(ncls = 4, nfld = 2, method = "R", nstart = 0)
+  B <- chk(iso, "Rank")
+  # isotonic: the boundary probabilities never go down the ranks
+  nr <- dim(B)[2]
+  expect_true(all(B[, -1, , drop = FALSE] - B[, -nr, , drop = FALSE] >= -1e-6))
+  chk(rfit(ncls = 4, nfld = 2, method = "R", estimation = "GTM", nstart = 0), "Rank")
+  chk(rfit(ncls = 3, nfld = 2, method = "B", nstart = 0), "Class")
+  # nominal categories have no order, hence no boundaries
+  nom <- suppressMessages(Biclustering(
+    head_rows_dat(J20S600, 120), ncls = 3, nfld = 2, verbose = FALSE
+  ))
+  expect_null(nom$BBRM)
+  expect_identical(nom$BCRM, nom$FRP)
+  expect_output(print(nom), "Bicluster Category Reference Matrix \\(BCRM\\)")
+  expect_output(print(iso), "Bicluster Boundary Reference Matrix \\(BBRM\\)")
+  # rated: BCRM is the category array, FieldFRP the binary profile
+  rat <- suppressMessages(Biclustering(
+    head_rows_dat(J21S300, 120), ncls = 3, nfld = 2, verbose = FALSE
+  ))
+  expect_identical(rat$BCRM, rat$FRP)
+  expect_null(rat$BBRM)
+  expect_output(print(rat), "Field Reference Profile of correct responses \\(FieldFRP\\)")
+})

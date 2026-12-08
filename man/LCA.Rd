@@ -103,24 +103,44 @@ An object of class "exametrika" and "LCA" containing:
 \item{n_class}{Number of latent classes specified.}
 \item{n_cycle}{Number of EM algorithm iterations performed.}
 \item{converge}{Logical value indicating whether the algorithm converged within maxiter iterations}
-\item{TRP}{Test Reference Profile vector showing expected scores for each latent class.
-Calculated as the column sum of the estimated class reference matrix.}
+\item{TRP}{Binary and rated data only. Test Reference Profile vector showing
+expected scores for each latent class. Calculated as the column sum of
+the estimated class reference matrix.}
 \item{LCD}{Latent Class Distribution vector showing the number of examinees assigned to each latent class.}
 \item{CMD}{Class Membership Distribution vector showing the sum of membership probabilities for each latent class.}
 \item{Students}{Class Membership Profile matrix showing the posterior probability of each examinee
 belonging to each latent class. The last column ("Estimate") indicates the most likely class assignment.}
-\item{IRP}{Item Reference Profile matrix where each row represents an item and each column
-represents a latent class. Values indicate the probability of a correct response
-for members of that class.}
+\item{IRP}{Binary and rated data only. Item Reference Profile matrix where
+each row represents an item and each column represents a latent class.
+Values indicate the probability of a correct response for members of
+that class (for rated data, of the keyed category).}
+\item{ICRP}{Nominal and rated data only. Item Category Reference Profile:
+for each item, the probability of each category in each class.}
+\item{CA}{Rated data only. The correct answer (key) of each item.}
 \item{mixing}{Binary data only. \code{"equal"} or \code{"estimate"}.}
 \item{ClassWeight}{Binary data only. The class weights used in the fit:
 \eqn{1/C} each, or the estimated mixing proportions.}
-\item{ItemFitIndices}{Fit indices for each item. See also \code{\link{ItemFit}}.}
+\item{ItemFitIndices}{Binary data only. Fit indices for each item. See also
+\code{\link{ItemFit}}.}
 \item{CategoryMap}{Nominal, ordinal and rated data only. The raw codes behind
 each item's renumbered categories (the rows of \code{ICRP}); used by
 \code{\link[=predict.exametrika]{predict.exametrika()}}.}
-\item{TestFitIndices}{Overall fit indices for the test. See also \code{\link{TestFit}}.}
-\item{elbo}{Evidence lower bound of the observed-data log-likelihood under the
+\item{TestFitIndices}{Overall fit indices for the test. See also \code{\link{TestFit}}.
+For rated data this is the binary (correct/incorrect) layer.}
+\item{TestFitIndices_nominal}{Rated data only. The fit indices of the
+nominal layer (AIC/BIC/CAIC only). \code{TestFitIndicesNominal} is the
+same object under its older name, kept until 3.0.0.}
+\item{log_lik}{Log-likelihood the fit indices in \code{TestFitIndices} are
+built on.}
+\item{log_lik_nominal, elbo_nominal, log_lik_marginal_nominal, entropy_nominal, ICL_nominal, ICL_exact_nominal}{Rated
+data only. Rated fits return the quantities below for the nominal layer
+under these names, and not under the plain names \code{elbo},
+\code{log_lik_marginal}, \code{entropy}, \code{ICL} and \code{ICL_exact}.
+Because \code{$} matches names partially, \code{fit$elbo} on a rated fit
+silently returns \code{elbo_nominal}; write the full name.}
+\item{BIC_elbo}{Binary and nominal data only. \code{-2 * elbo + k * log(nobs)},
+a BIC built on the evidence lower bound (smaller is better). Since 2.3.0.}
+\item{elbo}{Binary and nominal data only. Evidence lower bound of the observed-data log-likelihood under the
 posterior memberships the EM produced. Exact (equal to the observed-data
 log-likelihood) for a one-mode model; a lower bound for biclustering, where
 the respondent and item posteriors are taken independent. Since 2.2.0.}
@@ -205,7 +225,7 @@ suggest one.
 Two layers of fit are reported. \code{TestFitIndices} is the binary layer,
 built from correct/incorrect responses under the class-membership-weighted
 correct probabilities, so it carries the usual chi-square based indices and
-is comparable with binary \code{LCA}. \code{TestFitIndicesNominal} is the
+is comparable with binary \code{LCA}. \code{TestFitIndices_nominal} is the
 nominal layer taken from the internal fit, with AIC/BIC/CAIC only. The full
 category probabilities stay in \code{ICRP} for distractor analysis.
 }

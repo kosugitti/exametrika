@@ -76,6 +76,28 @@ plot(result.IRM, type = "TRP")
 
 ## Biclustering for Polytomous Data
 
+### Reference matrices: binary and polytomous
+
+The estimated probabilities of a biclustering form a *reference matrix*; a row
+of it, read along the classes or ranks, is a *profile*. For binary data these
+are the terms of Shojima (2022): the Bicluster (Rankluster) Reference Matrix,
+returned as `FRP`, whose rows are the Field Reference Profiles. The book does
+not cover polytomous data, and exametrika extends the reference matrix in its
+own terms:
+
+| Data | Element | Size | Content |
+|---|---|---|---|
+| binary | `FRP` (Bicluster Reference Matrix) | F x C | P(correct) |
+| ordinal, nominal, rated | `BCRM` (Bicluster Category Reference Matrix) | F x C x Q | P(X = q) |
+| ordinal | `BBRM` (Bicluster Boundary Reference Matrix) | F x C x (Q + 1) | P(X >= q) |
+
+The BCRM is the difference of the BBRM: `BCRM[f, c, q] = BBRM[f, c, q] -
+BBRM[f, c, q + 1]`. The order restriction of the isotonic Ranklustering is
+imposed on the BBRM. A field of polytomous data gives a C x Q table rather
+than a single line, so its profiles are drawn from the BCRM, as below.
+For polytomous data `FRP` is still returned, as the same array as `BCRM`,
+only for compatibility.
+
 ### Ordinal Data
 
 ```{r bic-ord, eval=FALSE}
@@ -84,7 +106,8 @@ result.B.ord
 plot(result.B.ord, type = "Array")
 ```
 
-FRP (Field Reference Profile) shows the expected score per field across latent ranks:
+`type = "FRP"` draws, for polytomous data, the expected score of each field
+across the latent ranks, computed from the BCRM:
 
 ```{r bic-ord-frp, eval=FALSE}
 plot(result.B.ord, type = "FRP", nc = 3, nr = 2)

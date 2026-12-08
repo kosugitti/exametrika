@@ -722,6 +722,12 @@ Biclustering.ordinal <- function(U,
   msg <- ifelse(model == 1, "Class", "Rank")
   # Field x class/rank x category, named as the rated fits name theirs
   dimnames(BCRM) <- list(paste0("Field", 1:nfld), paste0(msg, 1:ncls), paste0("Cat", 1:maxQ))
+  # Bicluster Boundary Reference Matrix: P(X >= q | field, class/rank),
+  # boundaries named by the raw codes as in RankUpShift
+  dimnames(BBRM) <- list(
+    paste0("Field", 1:nfld), paste0(msg, 1:ncls),
+    paste0(">=", seq_len(maxQ + 1) - cat_shift)
+  )
   # How the upper-cumulative probabilities move from one rank to the next
   # (Ranklustering only; plain Biclustering classes have no order)
   rank_up <- if (model == 2) rank_up_shift(BCRM, cat_shift, use_isotonic) else NULL
@@ -742,6 +748,8 @@ Biclustering.ordinal <- function(U,
     LRD = clsdist,
     LCD = clsdist,
     FRP = BCRM,
+    BCRM = BCRM,
+    BBRM = BBRM,
     CategoryShift = cat_shift,
     FRPIndex = FRPIndex,
     TRP = TRP,

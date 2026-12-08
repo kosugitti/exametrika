@@ -32,6 +32,7 @@ estimated in the logistic model. It is limited to values 2, 3, or 4.}
 \item{ability}{Estimated parameters of students ability}
 \item{ItemFitIndices}{Fit index for each item.See also \code{\link{ItemFit}}}
 \item{TestFitIndices}{Overall fit index for the test.See also \code{\link{TestFit}}}
+\item{log_lik}{Log-likelihood of the model, the one the fit indices are built on.}
 }
 }
 \description{

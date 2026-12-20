@@ -227,9 +227,11 @@ build_conf_mat <- function(conf, nitems) {
 #'    weights of the model and field weights 1/F. For isotonic Ranklustering
 #'    the rank order of every field enters as its posterior-to-prior
 #'    probability ratio (Monte Carlo); \code{NA} for the GTM estimation.}
-#'  \item{init, init_selected, init_elbo}{Ordinal data only. The \code{init}
-#'    requested, the start whose fit is returned, and the ELBO reached from
-#'    each start that was run. Since 2.2.0.}
+#'  \item{init, init_selected, init_elbo}{Binary and ordinal data. The
+#'    \code{init} requested, the start whose fit is returned, and the ELBO
+#'    reached from each start that was run (\code{NA} for a random start
+#'    dropped after its short run). Since 2.2.0 for ordinal data and 2.4.0
+#'    for binary data.}
 #'  \item{SOACflg}{Logical flag indicating whether Strongly Ordinal Alignment Condition is satisfied}
 #'  \item{WOACflg}{Logical flag indicating whether Weakly Ordinal Alignment Condition is satisfied}
 #' }
@@ -388,9 +390,13 @@ Biclustering.binary <- function(U,
                                 verbose = FALSE,
                                 beta1 = 1,
                                 beta2 = 1,
+                                init = c("auto", "quantile", "ward", "dual", "legacy"),
+                                nstart = 10,
+                                seed = 1,
                                 mixing = c("equal", "estimate"), ...) {
   warn_unused_dots(list(...), "Biclustering")
   mixing <- match.arg(mixing)
+  init <- match.arg(init)
   tmp <- U
   U <- tmp$U * tmp$Z
   testlength <- NCOL(tmp$U)
@@ -482,42 +488,7 @@ Biclustering.binary <- function(U,
   }
 
   ### Algorithm
-  # -Inf, not -1/const = -exp(J): the old sentinel sits above the real
-  # log-likelihood on short tests with many respondents, which ended the
-  # loop after one cycle while reporting convergence. The first pass skips
-  # the comparison instead (emt == 0).
-  test_log_lik <- -Inf
-  old_test_log_lik <- -Inf
-  emt <- 0
   maxemt <- maxiter
-
-  fld0 <- pmin(ceiling(1:testlength / (testlength / nfld)), nfld)
-  crr_order <- order(crr(tmp), decreasing = TRUE)
-  fld <- fld0[match(1:testlength, crr_order)]
-  fldmemb <- matrix(0, nrow = testlength, ncol = nfld)
-  for (i in 1:testlength) {
-    fldmemb[i, fld[i]] <- 1
-  }
-  ## Confirmatory Biclustering
-  if (!any(is.null(conf_mat))) {
-    fldmemb <- conf_mat
-  }
-
-  PiFR <- matrix(NA, nrow = nfld, ncol = ncls)
-  for (i in 1:nfld) {
-    for (j in 1:ncls) {
-      PiFR[i, j] <- (nfld - i + j) / (nfld + ncls)
-    }
-  }
-  # For BINET
-  if (model == 3) {
-    if (zero_scorer == 1) {
-      PiFR[, 1] <- 0
-    }
-    if (full_scorer == 1) {
-      PiFR[, ncls] <- 1
-    }
-  }
 
   if (model != 2) {
     Fil <- diag(rep(1, ncls))
@@ -525,98 +496,22 @@ Biclustering.binary <- function(U,
     Fil <- create_filter_matrix(ncls)
   }
 
-  # Class weights: 1/C (Shojima, 2022), or estimated in the M-step as the mean
-  # class membership (mixing = "estimate", 2.3.0). The field prior stays 1/F.
-  w <- rep(1 / ncls, ncls)
-  log_w <- log(w)
-  old_log_w <- log_w
-
-  ## Algorithm
-  FLG <- TRUE
-  converge <- TRUE
-  while (FLG) {
-    if (emt > 0 && test_log_lik - old_test_log_lik < 1e-8 * abs(old_test_log_lik)) {
-      FLG <- FALSE
-      break
-    }
-    if (emt >= maxemt) {
-      message("\nReached the maximum number of iterations.")
-      message("Warning: Algorithm may not have converged. Interpret results with caution.")
-      FLG <- FALSE
-      converge <- FALSE
-      break
-    }
-    emt <- emt + 1
-    old_test_log_lik <- test_log_lik
-    csr <- (tmp$Z * tmp$U) %*% fldmemb
-    fsr <- (tmp$Z * (1 - tmp$U)) %*% fldmemb
-    # Apply pmax only when necessary to avoid NaN/Inf
-    if (any(is.nan(csr)) || any(is.infinite(csr)) || any(csr <= 0)) {
-      csr <- pmax(csr, const)
-    }
-    if (any(is.nan(fsr)) || any(is.infinite(fsr)) || any(fsr <= 0)) {
-      fsr <- pmax(fsr, const)
-    }
-    llsr <- csr %*% log(PiFR + const) + fsr %*% log(1 - PiFR + const)
-    # minllsr <- apply(llsr, 1, min)
-    # expllsr <- exp(llsr - minllsr)
-    # clsmemb <- round(expllsr / rowSums(expllsr), 1e8)
-    clsmemb <- t(apply(sweep(llsr, 2, log_w, "+"), 1, softmax))
-
-    if (!is.null(conf_class_mat)) {
-      clsmemb <- conf_class_mat
-      smoothed_memb <- clsmemb
-    } else if (use_isotonic) {
-      # No filter smoothing; the rank ordering is imposed in the M-step by PAVA.
-      smoothed_memb <- clsmemb
-    } else {
-      smoothed_memb <- clsmemb %*% Fil
-    }
-
-    old_log_w <- log_w
-    if (mixing == "estimate") {
-      # Floor at const so that log(w) stays finite
-      w <- pmax(colMeans(clsmemb), const)
-      w <- w / sum(w)
-      log_w <- log(w)
-    }
-
-    cjr <- t(tmp$Z * tmp$U) %*% smoothed_memb
-    fjr <- t(tmp$Z * (1 - tmp$U)) %*% smoothed_memb
-    # Apply pmax only when necessary to avoid NaN/Inf
-    if (any(is.nan(cjr)) || any(is.infinite(cjr)) || any(cjr <= 0)) {
-      cjr <- pmax(cjr, const)
-    }
-    if (any(is.nan(fjr)) || any(is.infinite(fjr)) || any(fjr <= 0)) {
-      fjr <- pmax(fjr, const)
-    }
-    lljf <- cjr %*% log(t(PiFR) + const) + fjr %*% log(t(1 - PiFR) + const)
-
-    # max_log_lljf <- apply(lljf, 1, max)
-    # log_lljf_adj <- lljf - max_log_lljf
-    # log_fldmemb <- log_lljf_adj - log(rowSums(exp(log_lljf_adj)))
-    old_fldmemb_cycle <- fldmemb
-    fldmemb <- t(apply(lljf, 1, softmax))
-
+  # One EM run from a start (field memberships and PiFR). The cycle is the
+  # reference implementation's; only the start comes from outside, so the
+  # "legacy" start reproduces the fits up to 2.3.1 exactly.
+  # -Inf, not -1/const = -exp(J): the old sentinel sits above the real
+  # log-likelihood on short tests with many respondents, which ended the
+  # loop after one cycle while reporting convergence. The first pass skips
+  # the comparison instead (emt == 0).
+  run_em <- function(fldmemb, PiFR, maxit = maxemt, quiet = FALSE, log_w0 = NULL) {
+    test_log_lik <- -Inf
+    old_test_log_lik <- -Inf
+    emt <- 0
+    ## Confirmatory Biclustering
     if (!any(is.null(conf_mat))) {
       fldmemb <- conf_mat
     }
-
-    cfr <- t(fldmemb) %*% t(tmp$Z * tmp$U) %*% smoothed_memb
-    ffr <- t(fldmemb) %*% t(tmp$Z * (1 - tmp$U)) %*% smoothed_memb
-    # Apply pmax only when necessary to avoid NaN/Inf
-    if (any(is.nan(cfr)) || any(is.infinite(cfr)) || any(cfr <= 0)) {
-      cfr <- pmax(cfr, const)
-    }
-    if (any(is.nan(ffr)) || any(is.infinite(ffr)) || any(ffr <= 0)) {
-      ffr <- pmax(ffr, const)
-    }
-    oldPiFR <- PiFR
-    oldfldmemb <- old_fldmemb_cycle
-    PiFR <- (cfr + beta1 - 1) / (cfr + ffr + beta1 + beta2 - 2)
-    PiFR[is.nan(PiFR)] <- 1e-16
-    PiFR[is.infinite(PiFR)] <- 1e-16
-    PiFR <- pmax(pmin(PiFR, 1 - 1e-16), 1e-16)
+    # For BINET
     if (model == 3) {
       if (zero_scorer == 1) {
         PiFR[, 1] <- 0
@@ -625,67 +520,315 @@ Biclustering.binary <- function(U,
         PiFR[, ncls] <- 1
       }
     }
-    if (use_isotonic) {
-      # Order restriction: weighted PAVA along the class axis of each field row,
-      # weighted by the per-cell expected counts. This is the exact monotone MLE
-      # under the flat prior (Ayer et al. 1955) and makes the crude `mic` sort
-      # unnecessary.
-      nmat_fr <- cfr + ffr
-      for (f in 1:nfld) {
-        PiFR[f, ] <- pava_up(PiFR[f, ], nmat_fr[f, ])$fitted
-      }
-    } else if (mic) {
-      PiFR <- t(apply(PiFR, 1, sort))
+    # Class weights: 1/C (Shojima, 2022), or estimated in the M-step as the
+    # mean class membership (mixing = "estimate", 2.3.0). The field prior
+    # stays 1/F.
+    # A continued run (after a short screening run) keeps its weights.
+    w <- rep(1 / ncls, ncls)
+    if (!is.null(log_w0)) {
+      w <- exp(log_w0)
     }
-    if (any(is.nan(cfr))) {
-      stop("The calculation diverged during the process. Please adjust your settings appropriately")
+    log_w <- log(w)
+    old_log_w <- log_w
+    smoothed_memb <- NULL
+    FLG <- TRUE
+    converge <- TRUE
+    while (FLG) {
+      if (emt > 0 && test_log_lik - old_test_log_lik < 1e-8 * abs(old_test_log_lik)) {
+        FLG <- FALSE
+        break
+      }
+      if (emt >= maxit) {
+        FLG <- FALSE
+        converge <- FALSE
+        break
+      }
+      emt <- emt + 1
+      old_test_log_lik <- test_log_lik
+      csr <- (tmp$Z * tmp$U) %*% fldmemb
+      fsr <- (tmp$Z * (1 - tmp$U)) %*% fldmemb
+      # Apply pmax only when necessary to avoid NaN/Inf
+      if (any(is.nan(csr)) || any(is.infinite(csr)) || any(csr <= 0)) {
+        csr <- pmax(csr, const)
+      }
+      if (any(is.nan(fsr)) || any(is.infinite(fsr)) || any(fsr <= 0)) {
+        fsr <- pmax(fsr, const)
+      }
+      llsr <- csr %*% log(PiFR + const) + fsr %*% log(1 - PiFR + const)
+      # minllsr <- apply(llsr, 1, min)
+      # expllsr <- exp(llsr - minllsr)
+      # clsmemb <- round(expllsr / rowSums(expllsr), 1e8)
+      clsmemb <- row_softmax(sweep(llsr, 2, log_w, "+"))
+
+      if (!is.null(conf_class_mat)) {
+        clsmemb <- conf_class_mat
+        smoothed_memb <- clsmemb
+      } else if (use_isotonic) {
+        # No filter smoothing; the rank ordering is imposed in the M-step by PAVA.
+        smoothed_memb <- clsmemb
+      } else {
+        smoothed_memb <- clsmemb %*% Fil
+      }
+
+      old_log_w <- log_w
+      if (mixing == "estimate") {
+        # Floor at const so that log(w) stays finite
+        w <- pmax(colMeans(clsmemb), const)
+        w <- w / sum(w)
+        log_w <- log(w)
+      }
+
+      cjr <- t(tmp$Z * tmp$U) %*% smoothed_memb
+      fjr <- t(tmp$Z * (1 - tmp$U)) %*% smoothed_memb
+      # Apply pmax only when necessary to avoid NaN/Inf
+      if (any(is.nan(cjr)) || any(is.infinite(cjr)) || any(cjr <= 0)) {
+        cjr <- pmax(cjr, const)
+      }
+      if (any(is.nan(fjr)) || any(is.infinite(fjr)) || any(fjr <= 0)) {
+        fjr <- pmax(fjr, const)
+      }
+      lljf <- cjr %*% log(t(PiFR) + const) + fjr %*% log(t(1 - PiFR) + const)
+
+      # max_log_lljf <- apply(lljf, 1, max)
+      # log_lljf_adj <- lljf - max_log_lljf
+      # log_fldmemb <- log_lljf_adj - log(rowSums(exp(log_lljf_adj)))
+      old_fldmemb_cycle <- fldmemb
+      fldmemb <- row_softmax(lljf)
+
+      if (!any(is.null(conf_mat))) {
+        fldmemb <- conf_mat
+      }
+
+      cfr <- t(fldmemb) %*% t(tmp$Z * tmp$U) %*% smoothed_memb
+      ffr <- t(fldmemb) %*% t(tmp$Z * (1 - tmp$U)) %*% smoothed_memb
+      # Apply pmax only when necessary to avoid NaN/Inf
+      if (any(is.nan(cfr)) || any(is.infinite(cfr)) || any(cfr <= 0)) {
+        cfr <- pmax(cfr, const)
+      }
+      if (any(is.nan(ffr)) || any(is.infinite(ffr)) || any(ffr <= 0)) {
+        ffr <- pmax(ffr, const)
+      }
+      oldPiFR <- PiFR
+      oldfldmemb <- old_fldmemb_cycle
+      PiFR <- (cfr + beta1 - 1) / (cfr + ffr + beta1 + beta2 - 2)
+      PiFR[is.nan(PiFR)] <- 1e-16
+      PiFR[is.infinite(PiFR)] <- 1e-16
+      PiFR <- pmax(pmin(PiFR, 1 - 1e-16), 1e-16)
+      if (model == 3) {
+        if (zero_scorer == 1) {
+          PiFR[, 1] <- 0
+        }
+        if (full_scorer == 1) {
+          PiFR[, ncls] <- 1
+        }
+      }
+      if (use_isotonic) {
+        # Order restriction: weighted PAVA along the class axis of each field row,
+        # weighted by the per-cell expected counts. This is the exact monotone MLE
+        # under the flat prior (Ayer et al. 1955) and makes the crude `mic` sort
+        # unnecessary.
+        nmat_fr <- cfr + ffr
+        for (f in 1:nfld) {
+          PiFR[f, ] <- pava_up(PiFR[f, ], nmat_fr[f, ])$fitted
+        }
+      } else if (mic) {
+        PiFR <- t(apply(PiFR, 1, sort))
+      }
+      if (any(is.nan(cfr))) {
+        stop("The calculation diverged during the process. Please adjust your settings appropriately")
+      }
+
+      test_log_lik <- sum(cfr * log(PiFR + const) + ffr * log(1 - PiFR + const))
+      if (mixing == "estimate") {
+        # The monitored quantity is the expected complete-data log-likelihood;
+        # with estimated weights their term is added so that the weight update
+        # is part of what has to increase. With equal weights the term is a
+        # constant and is left out, so the stopping rule is unchanged.
+        test_log_lik <- test_log_lik + sum(colSums(clsmemb) * log_w)
+      }
+      if (verbose && !quiet) {
+        message(
+          sprintf(
+            "\n%-80s",
+            paste0(
+              "iter ", emt, " log_lik ", format(test_log_lik, digits = 6)
+            )
+          ),
+          appendLF = FALSE
+        )
+      }
+      if (test_log_lik - old_test_log_lik <= 0) {
+        # Roll back the field memberships together with PiFR, so the pair that
+        # is returned belongs together
+        PiFR <- oldPiFR
+        fldmemb <- oldfldmemb
+        log_w <- old_log_w
+        w <- exp(log_w)
+        break
+      }
     }
 
-    test_log_lik <- sum(cfr * log(PiFR + const) + ffr * log(1 - PiFR + const))
-    if (mixing == "estimate") {
-      # The monitored quantity is the expected complete-data log-likelihood;
-      # with estimated weights their term is added so that the weight update
-      # is part of what has to increase. With equal weights the term is a
-      # constant and is left out, so the stopping rule is unchanged.
-      test_log_lik <- test_log_lik + sum(colSums(clsmemb) * log_w)
+    # Return the class posterior under the final PiFR and field memberships
+    # (the last E-step used the previous cycle's values)
+    if (is.null(conf_class_mat)) {
+      csr <- (tmp$Z * tmp$U) %*% fldmemb
+      fsr <- (tmp$Z * (1 - tmp$U)) %*% fldmemb
+      if (any(is.nan(csr)) || any(is.infinite(csr)) || any(csr <= 0)) {
+        csr <- pmax(csr, const)
+      }
+      if (any(is.nan(fsr)) || any(is.infinite(fsr)) || any(fsr <= 0)) {
+        fsr <- pmax(fsr, const)
+      }
+      llsr <- csr %*% log(PiFR + const) + fsr %*% log(1 - PiFR + const)
+      clsmemb <- row_softmax(sweep(llsr, 2, log_w, "+"))
+      smoothed_memb <- if (use_isotonic) clsmemb else clsmemb %*% Fil
     }
-    if (verbose) {
-      message(
-        sprintf(
-          "\n%-80s",
-          paste0(
-            "iter ", emt, " log_lik ", format(test_log_lik, digits = 6)
-          )
-        ),
-        appendLF = FALSE
+    return(list(
+      clsmemb = clsmemb, fldmemb = fldmemb, smoothed_memb = smoothed_memb,
+      PiFR = PiFR, emt = emt, converge = converge, w = w, log_w = log_w
+    ))
+  }
+
+  # The start used up to 2.3.1: fields are equal blocks of items in order of
+  # the correct response rate, and PiFR a ladder common to every field.
+  legacy_start <- function() {
+    fld0 <- pmin(ceiling(1:testlength / (testlength / nfld)), nfld)
+    crr_order <- order(crr(tmp), decreasing = TRUE)
+    fld <- fld0[match(1:testlength, crr_order)]
+    fldmemb <- matrix(0, nrow = testlength, ncol = nfld)
+    for (i in 1:testlength) {
+      fldmemb[i, fld[i]] <- 1
+    }
+    PiFR <- matrix(NA, nrow = nfld, ncol = ncls)
+    for (i in 1:nfld) {
+      for (j in 1:ncls) {
+        PiFR[i, j] <- (nfld - i + j) / (nfld + ncls)
+      }
+    }
+    return(list(fldmemb = fldmemb, PiFR = PiFR))
+  }
+
+  # Starts built from the data, shared with the polytomous fits
+  # (R/00_BiclusterInit.R): a binary response is category 2 of 2, so PiFR is
+  # the second slice of the block probabilities.
+  Qbin <- tmp$U + 1
+  Qbin[tmp$Z == 0] <- -1
+  to_binary_start <- function(s) {
+    PiFR <- matrix(s$BCRM[, , 2], nrow = nfld, ncol = ncls)
+    if (use_isotonic) {
+      for (f in 1:nfld) {
+        PiFR[f, ] <- pava_up(PiFR[f, ], rep(1, ncls))$fitted
+      }
+    }
+    return(list(fldmemb = s$fldmemb, PiFR = PiFR))
+  }
+
+  # BINET keeps the reference start (cross-validated against Mathematica)
+  if (model == 3) {
+    init <- "legacy"
+  }
+  starts <- list()
+  if (init %in% c("auto", "legacy")) {
+    starts$legacy <- legacy_start()
+  }
+  if (init %in% c("auto", "quantile", "ward")) {
+    starts <- c(starts, lapply(
+      bicl_init_starts(Qbin, tmp$Z, ncls, nfld, 2, init, conf_mat, conf_class_mat),
+      to_binary_start
+    ))
+  }
+  if (init %in% c("auto", "dual")) {
+    # With conf the fields are given, and this start would repeat "quantile"
+    fld_dual <- if (is.null(conf_mat)) {
+      bicl_init_field_dual(tmp$U, tmp$Z, nfld, seed)
+    } else {
+      NULL
+    }
+    if (!is.null(fld_dual)) {
+      cls_dual <- if (!is.null(conf_class_mat)) {
+        max.col(conf_class_mat, ties.method = "first")
+      } else {
+        bicl_init_class_quantile(Qbin, tmp$Z, ncls)
+      }
+      starts$dual <- to_binary_start(bicl_init_from_partition(
+        Qbin, tmp$Z, cls_dual, fld_dual, ncls, nfld, 2
+      ))
+    } else if (init == "dual") {
+      message("init = \"dual\": not available for these data or with conf; using \"quantile\".")
+      starts <- lapply(
+        bicl_init_starts(Qbin, tmp$Z, ncls, nfld, 2, "quantile", conf_mat, conf_class_mat),
+        to_binary_start
       )
     }
-    if (test_log_lik - old_test_log_lik <= 0) {
-      # Roll back the field memberships together with PiFR, so the pair that
-      # is returned belongs together
-      PiFR <- oldPiFR
-      fldmemb <- oldfldmemb
-      log_w <- old_log_w
-      w <- exp(log_w)
-      break
-    }
+  }
+  if (init == "auto" && nstart > 0 && is.null(conf_class_mat)) {
+    starts <- c(starts, lapply(
+      bicl_init_random_starts(Qbin, tmp$Z, ncls, nfld, 2, nstart, seed, conf_mat),
+      to_binary_start
+    ))
   }
 
-  # Return the class posterior under the final PiFR and field memberships
-  # (the last E-step used the previous cycle's values)
-  if (is.null(conf_class_mat)) {
-    csr <- (tmp$Z * tmp$U) %*% fldmemb
-    fsr <- (tmp$Z * (1 - tmp$U)) %*% fldmemb
-    if (any(is.nan(csr)) || any(is.infinite(csr)) || any(csr <= 0)) {
-      csr <- pmax(csr, const)
-    }
-    if (any(is.nan(fsr)) || any(is.infinite(fsr)) || any(fsr <= 0)) {
-      fsr <- pmax(fsr, const)
-    }
-    llsr <- csr %*% log(PiFR + const) + fsr %*% log(1 - PiFR + const)
-    clsmemb <- t(apply(sweep(llsr, 2, log_w, "+"), 1, softmax))
-    smoothed_memb <- if (use_isotonic) clsmemb else clsmemb %*% Fil
+  fit_elbo <- function(f) {
+    e <- vb_fit_block_binary(tmp$U, tmp$Z, f$clsmemb, f$fldmemb, f$PiFR, 0, const,
+      log_prior = f$log_w
+    )$elbo
+    return(if (is.finite(e)) e else -Inf)
   }
+  # As in the ordinal fit: the data-based starts run to convergence, the
+  # random ones are screened by a short run and only the best few continue
+  # (the dropped ones report NA in init_elbo).
+  short_iter <- getOption("exametrika.bicl_short_iter", 100L)
+  nkeep <- getOption("exametrika.bicl_nkeep", 3L)
+  is_random <- startsWith(names(starts), "random")
+  init_elbo <- stats::setNames(rep(NA_real_, length(starts)), names(starts))
+  fits <- vector("list", length(starts))
+  for (i in which(!is_random)) {
+    if (verbose && length(starts) > 1) {
+      message("\nStart: ", names(starts)[i])
+    }
+    fits[[i]] <- run_em(starts[[i]]$fldmemb, starts[[i]]$PiFR)
+  }
+  if (any(is_random)) {
+    ri <- which(is_random)
+    # Neither the screening run nor its continuation may exceed maxiter
+    short_cap <- min(short_iter, maxemt)
+    short <- lapply(starts[ri], function(s) {
+      return(run_em(s$fldmemb, s$PiFR, maxit = short_cap, quiet = TRUE))
+    })
+    top <- order(-vapply(short, fit_elbo, numeric(1)))[seq_len(min(nkeep, length(ri)))]
+    for (k in top) {
+      f <- short[[k]]
+      if (f$converge || f$emt >= maxemt) {
+        fits[[ri[k]]] <- f
+        next
+      }
+      g <- run_em(f$fldmemb, f$PiFR,
+        maxit = maxemt - f$emt, quiet = TRUE,
+        log_w0 = f$log_w
+      )
+      g$emt <- g$emt + f$emt
+      fits[[ri[k]]] <- g
+    }
+  }
+  keep <- which(!vapply(fits, is.null, logical(1)))
+  init_elbo[keep] <- vapply(fits[keep], fit_elbo, numeric(1))
+  # Keep the start with the largest ELBO (ties to the first listed, so that
+  # "legacy" wins a tie and the earlier fit is kept)
+  init_selected <- names(starts)[which.max(init_elbo)]
+  best <- fits[[which.max(init_elbo)]]
+  clsmemb <- best$clsmemb
+  fldmemb <- best$fldmemb
+  smoothed_memb <- best$smoothed_memb
+  PiFR <- best$PiFR
+  emt <- best$emt
+  converge <- best$converge
+  w <- best$w
+  log_w <- best$log_w
+  if (!converge) {
+    message("\nReached the maximum number of iterations.")
+    message("Warning: Algorithm may not have converged. Interpret results with caution.")
+  }
+
 
   # Ensure proper line termination after verbose output
   if (verbose) {
@@ -838,6 +981,9 @@ Biclustering.binary <- function(U,
     ICL_exact = icl_ex$ICL_exact,
     ICL_exact_se = icl_ex$ICL_exact_se,
     ICL_exact_status = icl_ex$ICL_exact_status,
+    init = init,
+    init_selected = init_selected,
+    init_elbo = init_elbo,
     SOACflg = SOACflg,
     WOACflg = WOACflg
   ), class = c("exametrika", "Biclustering"))

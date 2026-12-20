@@ -17,31 +17,44 @@
 #' @param maxiter Maximum number of EM algorithm iterations. Default is 1000.
 #' @param verbose Logical; if TRUE, displays progress during estimation. Default is FALSE.
 #' @param alpha Dirichlet distribution concentration parameter for prior density of field reference probabilities. Default is 1.
-#' @param init Starting values of the EM (character string). The EM is
-#'   deterministic but converges to a local optimum, so the start matters:
-#'   * "auto" (default): run from both "quantile" and "ward" and keep the fit
-#'     with the larger ELBO
+#' @param init Starting values of the EM (character string), for binary and
+#'   ordinal data. The EM is deterministic but converges to a local optimum,
+#'   so the start matters:
+#'   * "auto" (default): run several starts and keep the fit with the largest
+#'     ELBO. For ordinal data these are "quantile", "ward" and `nstart`
+#'     random starts; for binary data also "legacy" and "dual" (since 2.4.0)
 #'   * "quantile": classes from equal-count bins of the respondent score
 #'   * "ward": classes from Ward clustering of the respondent score (does not
 #'     assume equal class sizes)
-#'   * "legacy": the start used up to 2.2.0 (fields by item median, a common
-#'     class ladder); reproduces earlier results
+#'   * "dual": binary data only. Fields from dual scaling of the
+#'     correct/incorrect indicator matrix: the items are grouped by k-means on
+#'     the coordinates of their correct and incorrect columns in the first two
+#'     dimensions, which separates fields that differ in where along the
+#'     score they rise as well as in their difficulty. Classes as in
+#'     "quantile". Not used with `conf`
+#'   * "legacy": the start used before the starts above existed (ordinal: up
+#'     to 2.2.0, fields by item median and a common class ladder; binary: up
+#'     to 2.3.1, equal blocks of items in order of the correct response rate
+#'     and a common ladder of probabilities); reproduces earlier results
 #'
 #'   In "quantile" and "ward" the fields start from a Ward clustering of the
 #'   items' class-mean profiles; with `conf` the fields are the given ones, and
-#'   with `conf_class` the classes are the given ones (a single start).
+#'   with `conf_class` the classes are the given ones (a single data-based
+#'   start). No single start of "auto" reaches the largest ELBO on every data
+#'   set, which is why all of them are run.
 #' @param nstart Number of random starts added to `init = "auto"` (ignored for
 #'   the other `init` values and with `conf_class`). The classes of a random
 #'   start are random; its fields are `conf` if given, and otherwise those of
 #'   the "quantile" start for half of the starts and random for the other
-#'   half. Every random start is first run for 100 EM cycles and only the best
-#'   3 by ELBO are run to convergence. Set 0 for the two data-based starts
-#'   only. With many classes (say `ncls` of 7 or more) the default often stops
-#'   short of the largest ELBO, so raise it (e.g. 50 or 100) for such fits and
-#'   for other data with many local optima; this costs time roughly in
-#'   proportion.
-#' @param seed Seed of the random starts. The random number stream of the
-#'   session is left untouched, so the fit is reproducible.
+#'   half. Every random start is first run for 100 EM cycles (at most
+#'   `maxiter`) and only the best 3 by ELBO are run to convergence. Set 0 for
+#'   the data-based starts only. With many classes (say `ncls` of 7 or more)
+#'   the default often stops short of the largest ELBO, so raise it (e.g. 50
+#'   or 100) for such fits and for other data with many local optima; this
+#'   costs time roughly in proportion.
+#' @param seed Seed of the random starts (and of the k-means of "dual"). The
+#'   random number stream of the session is left untouched, so the fit is
+#'   reproducible.
 #' @param ... Additional arguments passed to specific methods.
 #' @export
 Biclustering.ordinal <- function(U,

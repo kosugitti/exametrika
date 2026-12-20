@@ -1,5 +1,47 @@
 # exametrika 2.4.0 (development)
 
+## Breaking change: binary biclustering tries several starts (`init`)
+
+**Binary `Biclustering()` gives different results from 2.3.1 on many data
+sets** (both `method = "B"` and `method = "R"`). Use `init = "legacy"` to
+reproduce the earlier fits exactly.
+
+Up to 2.3.1 the binary EM started from a single deterministic point: items
+in equal blocks by correct response rate and a common ladder of
+probabilities. It was not restarted, and it often stopped at a local optimum.
+On simulated data whose fields differ in where along the score they rise
+rather than in difficulty, it left fields empty. On `J12S5000` (C = 5, F = 5)
+and `J35S5000` the fit improved by hundreds to thousands on the ELBO scale
+when started elsewhere.
+
+* New arguments `init`, `nstart` and `seed`, with the same names and meaning
+  as in the ordinal `Biclustering()` (2.2.0). `init = "auto"` (default) runs
+  these starts and keeps the fit with the largest ELBO:
+  * `"legacy"`, the old start;
+  * `"quantile"` and `"ward"`, the data-based starts of the ordinal fit;
+  * `"dual"`, a new start whose fields come from dual scaling of the
+    correct/incorrect indicator matrix (k-means on the first two dimensions);
+  * `nstart` random starts (default 10), screened as in the ordinal fit.
+
+  A tie keeps `"legacy"`. Any one of the starts can be chosen alone. On the
+  sample and simulated data no single start reached the largest ELBO
+  everywhere. The comparison is in
+  `develop/20261220_bicl_binary_init_compare.R`.
+* The fit returns `init`, `init_selected` and `init_elbo`, as the ordinal fit
+  does.
+* `seed` sets the random starts and the k-means of `"dual"`. The session's
+  random number stream is left untouched.
+* A fit takes up to about 5 times as long as before (`J12S5000`, C = 5,
+  F = 5: 0.5 to 2.7 seconds; `J35S5000`, C = 5, F = 5: about the same).
+  Use `init = "legacy"` or a single start where the time matters, e.g. in a
+  large `GridSearch()`.
+* Unchanged:
+  * the internal biclustering of `LDB()` and `BINET()`, which keeps the
+    legacy start for its Mathematica cross-validation;
+  * the fits with `init = "legacy"`, which are identical to 2.3.1;
+  * the EM cycle itself. Its row-wise softmax now goes through the matrix
+    `row_softmax()`, which gives bit-identical results and is faster.
+
 ## Reference matrices: binary keeps `FRP`, polytomous returns `BCRM` and `BBRM`
 
 The estimated probabilities of a biclustering are a reference matrix; a row of

@@ -202,3 +202,58 @@ bicl_init_random_starts <- function(Q, Z, ncls, nfld, maxQ, nstart, seed, conf_m
   names(starts) <- sprintf("random%02d", seq_len(nstart))
   return(starts)
 }
+
+#' Fields from dual scaling of the correct/incorrect indicator (binary)
+#'
+#' Dual scaling (correspondence analysis) of the respondents x 2J indicator
+#' matrix whose columns are "correct on item j" and "incorrect on item j"
+#' (missing responses are 0 in both). Each item is described by the principal
+#' coordinates of its two columns on the first two dimensions, and the items
+#' are grouped by k-means (100 starts). The first dimension orders the items
+#' by difficulty and the second separates items by where along the score
+#' they discriminate, so this start can find fields that differ in the shape
+#' of their profile rather than in their level, which the start ordered by
+#' correct response rate cannot. The session's random number stream is saved
+#' and restored. Returns NULL when there are fewer distinct item coordinates
+#' than fields.
+#' @param U binary response matrix (0/1), Z missing indicator (1 = observed)
+#' @return integer vector of field labels, or NULL
+#' @noRd
+bicl_init_field_dual <- function(U, Z, nfld, seed) {
+  nitems <- NCOL(U)
+  X <- cbind(Z * U, Z * (1 - U))
+  X <- X[rowSums(X) > 0, , drop = FALSE]
+  cs <- colSums(X)
+  keep <- which(cs > 0)
+  P <- X[, keep, drop = FALSE] / sum(X)
+  r <- rowSums(P)
+  cc <- colSums(P)
+  S <- (P - outer(r, cc)) / sqrt(outer(r, cc))
+  k <- min(2, length(keep) - 1, NROW(P) - 1)
+  if (k < 1) {
+    return(NULL)
+  }
+  sv <- svd(S, nu = 0, nv = k)
+  # Principal coordinates of the columns; a column nobody chose sits at 0
+  G <- matrix(0, nrow = 2 * nitems, ncol = k)
+  G[keep, ] <- sweep(sv$v, 1, sqrt(cc), "/") %*% diag(sv$d[seq_len(k)], nrow = k)
+  feat <- cbind(G[seq_len(nitems), , drop = FALSE], G[nitems + seq_len(nitems), , drop = FALSE])
+  if (NROW(unique(round(feat, 12))) < nfld) {
+    return(NULL)
+  }
+  genv <- globalenv()
+  had_seed <- exists(".Random.seed", envir = genv, inherits = FALSE)
+  if (had_seed) {
+    old_seed <- get(".Random.seed", envir = genv, inherits = FALSE)
+  }
+  on.exit({
+    if (had_seed) {
+      assign(".Random.seed", old_seed, envir = genv)
+    } else if (exists(".Random.seed", envir = genv, inherits = FALSE)) {
+      rm(".Random.seed", envir = genv)
+    }
+  })
+  set.seed(seed)
+  km <- stats::kmeans(feat, centers = nfld, nstart = 100, iter.max = 100)
+  return(as.integer(km$cluster))
+}

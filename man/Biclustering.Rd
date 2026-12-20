@@ -28,6 +28,9 @@ Biclustering(U, ...)
   verbose = FALSE,
   beta1 = 1,
   beta2 = 1,
+  init = c("auto", "quantile", "ward", "dual", "legacy"),
+  nstart = 10,
+  seed = 1,
   mixing = c("equal", "estimate"),
   ...
 )
@@ -150,6 +153,49 @@ increasing. Default is FALSE.}
 
 \item{beta2}{Beta distribution parameter 2 for prior density of field reference matrix. Default is 1.}
 
+\item{init}{Starting values of the EM (character string), for binary and
+ordinal data. The EM is deterministic but converges to a local optimum,
+so the start matters:
+\itemize{
+\item "auto" (default): run several starts and keep the fit with the largest
+ELBO. For ordinal data these are "quantile", "ward" and \code{nstart}
+random starts; for binary data also "legacy" and "dual" (since 2.4.0)
+\item "quantile": classes from equal-count bins of the respondent score
+\item "ward": classes from Ward clustering of the respondent score (does not
+assume equal class sizes)
+\item "dual": binary data only. Fields from dual scaling of the
+correct/incorrect indicator matrix: the items are grouped by k-means on
+the coordinates of their correct and incorrect columns in the first two
+dimensions, which separates fields that differ in where along the
+score they rise as well as in their difficulty. Classes as in
+"quantile". Not used with \code{conf}
+\item "legacy": the start used before the starts above existed (ordinal: up
+to 2.2.0, fields by item median and a common class ladder; binary: up
+to 2.3.1, equal blocks of items in order of the correct response rate
+and a common ladder of probabilities); reproduces earlier results
+}
+
+In "quantile" and "ward" the fields start from a Ward clustering of the
+items' class-mean profiles; with \code{conf} the fields are the given ones, and
+with \code{conf_class} the classes are the given ones (a single data-based
+start). No single start of "auto" reaches the largest ELBO on every data
+set, which is why all of them are run.}
+
+\item{nstart}{Number of random starts added to \code{init = "auto"} (ignored for
+the other \code{init} values and with \code{conf_class}). The classes of a random
+start are random; its fields are \code{conf} if given, and otherwise those of
+the "quantile" start for half of the starts and random for the other
+half. Every random start is first run for 100 EM cycles (at most
+\code{maxiter}) and only the best 3 by ELBO are run to convergence. Set 0 for
+the data-based starts only. With many classes (say \code{ncls} of 7 or more)
+the default often stops short of the largest ELBO, so raise it (e.g. 50
+or 100) for such fits and for other data with many local optima; this
+costs time roughly in proportion.}
+
+\item{seed}{Seed of the random starts (and of the k-means of "dual"). The
+random number stream of the session is left untouched, so the fit is
+reproducible.}
+
 \item{mixing}{How the class (rank) weights are treated, for binary,
 ordinal, nominal and rated data (the polytomous fits since 2.3.0).
 \code{"equal"} (default) fixes every class at \eqn{1/C}, the model of
@@ -160,36 +206,6 @@ at \eqn{1/F}. See \code{\link{LCA}} for when this matters. \code{M2()}
 counts the estimated weights as parameters.}
 
 \item{alpha}{Dirichlet distribution concentration parameter for prior density of field reference probabilities. Default is 1.}
-
-\item{init}{Starting values of the EM (character string). The EM is
-deterministic but converges to a local optimum, so the start matters:
-\itemize{
-\item "auto" (default): run from both "quantile" and "ward" and keep the fit
-with the larger ELBO
-\item "quantile": classes from equal-count bins of the respondent score
-\item "ward": classes from Ward clustering of the respondent score (does not
-assume equal class sizes)
-\item "legacy": the start used up to 2.2.0 (fields by item median, a common
-class ladder); reproduces earlier results
-}
-
-In "quantile" and "ward" the fields start from a Ward clustering of the
-items' class-mean profiles; with \code{conf} the fields are the given ones, and
-with \code{conf_class} the classes are the given ones (a single start).}
-
-\item{nstart}{Number of random starts added to \code{init = "auto"} (ignored for
-the other \code{init} values and with \code{conf_class}). The classes of a random
-start are random; its fields are \code{conf} if given, and otherwise those of
-the "quantile" start for half of the starts and random for the other
-half. Every random start is first run for 100 EM cycles and only the best
-3 by ELBO are run to convergence. Set 0 for the two data-based starts
-only. With many classes (say \code{ncls} of 7 or more) the default often stops
-short of the largest ELBO, so raise it (e.g. 50 or 100) for such fits and
-for other data with many local optima; this costs time roughly in
-proportion.}
-
-\item{seed}{Seed of the random starts. The random number stream of the
-session is left untouched, so the fit is reproducible.}
 }
 \value{
 An object of class "exametrika" and "Biclustering" containing:
@@ -315,9 +331,11 @@ Dirichlet (Beta) prior, memberships at the hard assignment, class
 weights of the model and field weights 1/F. For isotonic Ranklustering
 the rank order of every field enters as its posterior-to-prior
 probability ratio (Monte Carlo); \code{NA} for the GTM estimation.}
-\item{init, init_selected, init_elbo}{Ordinal data only. The \code{init}
-requested, the start whose fit is returned, and the ELBO reached from
-each start that was run. Since 2.2.0.}
+\item{init, init_selected, init_elbo}{Binary and ordinal data. The
+\code{init} requested, the start whose fit is returned, and the ELBO
+reached from each start that was run (\code{NA} for a random start
+dropped after its short run). Since 2.2.0 for ordinal data and 2.4.0
+for binary data.}
 \item{SOACflg}{Logical flag indicating whether Strongly Ordinal Alignment Condition is satisfied}
 \item{WOACflg}{Logical flag indicating whether Weakly Ordinal Alignment Condition is satisfied}
 }

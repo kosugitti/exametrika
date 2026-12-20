@@ -213,6 +213,9 @@ LDB <- function(U, na = NULL, Z = NULL, w = NULL,
     # deliberate isotonic-LDB variant is left for a future, separately validated
     # change.
     estimation = "GTM",
+    # Pinned to the reference start for the same reason (the binary fit tries
+    # several starts by default since 2.4.0).
+    init = "legacy",
     conf = conf,
     verbose = FALSE
   )

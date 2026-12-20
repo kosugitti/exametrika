@@ -21,7 +21,7 @@ student <- read.csv(
 
 ### Setup (Biclustering)
 tmp <- dataFormat(J35S515)
-Bic <- Biclustering(tmp, ncls = 6, nfld = 5, method = "B", mic = TRUE)
+Bic <- Biclustering(tmp, ncls = 6, nfld = 5, method = "B", mic = TRUE, init = "legacy")
 
 ### Tests (Biclustering)
 test_that("Biclustering Test Fit", {
@@ -128,7 +128,7 @@ student <- read.csv(
 # Pinned to estimation = "GTM": the Mathematica reference uses the original
 # filter-based smoothing, not the new isotonic default.
 tmp <- dataFormat(J35S515)
-Bic <- Biclustering(tmp, ncls = 6, nfld = 5, method = "R", estimation = "GTM", mic = TRUE)
+Bic <- Biclustering(tmp, ncls = 6, nfld = 5, method = "R", estimation = "GTM", mic = TRUE, init = "legacy")
 
 ### Tests (Ranklustering)
 test_that("Ranklustering Test Fit", {

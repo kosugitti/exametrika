@@ -32,7 +32,11 @@ for (arm_i in bicl_arms) {
   local({
     arm <- arm_i
     fit <- suppressMessages(do.call(Biclustering, c(
-      list(tiny_common_bicl, ncls = 3, nfld = 3, mic = TRUE, verbose = FALSE),
+      list(
+        tiny_common_bicl,
+        ncls = 3, nfld = 3, mic = TRUE, verbose = FALSE,
+        init = "legacy"
+      ),
       arm$args
     )))
     ref_test <- load_ref(sprintf("Tiny%s_Test.csv", arm$name))
@@ -80,7 +84,10 @@ test_that("Biclustering(maxiter) reaches the EM loop", {
   short <- suppressWarnings(suppressMessages(
     Biclustering(tiny_common_bicl,
       ncls = 3, nfld = 3, method = "B", mic = TRUE,
-      maxiter = 3, verbose = FALSE
+      maxiter = 3, verbose = FALSE,
+      # one start that cannot converge in 3 cycles; under "auto" a
+      # data-based start may converge that fast (2.4.0)
+      init = "legacy"
     )
   ))
   expect_lt(short$n_cycle, 10L)

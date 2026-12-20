@@ -36,6 +36,31 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.4.0" id="exametrika-240-development">exametrika 2.4.0 (development)<a class="anchor" aria-label="anchor" href="#exametrika-240-development"></a></h2>
 <div class="section level3">
+<h3 id="breaking-change-binary-biclustering-tries-several-starts-init-2-4-0">Breaking change: binary biclustering tries several starts (<code>init</code>)<a class="anchor" aria-label="anchor" href="#breaking-change-binary-biclustering-tries-several-starts-init-2-4-0"></a></h3>
+<p><strong>Binary <code><a href="../reference/Biclustering.html">Biclustering()</a></code> gives different results from 2.3.1 on many data sets</strong> (both <code>method = "B"</code> and <code>method = "R"</code>). Use <code>init = "legacy"</code> to reproduce the earlier fits exactly.</p>
+<p>Up to 2.3.1 the binary EM started from a single deterministic point: items in equal blocks by correct response rate and a common ladder of probabilities. It was not restarted, and it often stopped at a local optimum. On simulated data whose fields differ in where along the score they rise rather than in difficulty, it left fields empty. On <code>J12S5000</code> (C = 5, F = 5) and <code>J35S5000</code> the fit improved by hundreds to thousands on the ELBO scale when started elsewhere.</p>
+<ul><li>New arguments <code>init</code>, <code>nstart</code> and <code>seed</code>, with the same names and meaning as in the ordinal <code><a href="../reference/Biclustering.html">Biclustering()</a></code> (2.2.0). <code>init = "auto"</code> (default) runs these starts and keeps the fit with the largest ELBO:
+<ul><li>
+<code>"legacy"</code>, the old start;</li>
+<li>
+<code>"quantile"</code> and <code>"ward"</code>, the data-based starts of the ordinal fit;</li>
+<li>
+<code>"dual"</code>, a new start whose fields come from dual scaling of the correct/incorrect indicator matrix (k-means on the first two dimensions);</li>
+<li>
+<code>nstart</code> random starts (default 10), screened as in the ordinal fit.</li>
+</ul>
+A tie keeps <code>"legacy"</code>. Any one of the starts can be chosen alone. On the sample and simulated data no single start reached the largest ELBO everywhere. The comparison is in <code>develop/20261220_bicl_binary_init_compare.R</code>.</li>
+<li>The fit returns <code>init</code>, <code>init_selected</code> and <code>init_elbo</code>, as the ordinal fit does.</li>
+<li>
+<code>seed</code> sets the random starts and the k-means of <code>"dual"</code>. The session’s random number stream is left untouched.</li>
+<li>A fit takes up to about 5 times as long as before (<code>J12S5000</code>, C = 5, F = 5: 0.5 to 2.7 seconds; <code>J35S5000</code>, C = 5, F = 5: about the same). Use <code>init = "legacy"</code> or a single start where the time matters, e.g. in a large <code><a href="../reference/GridSearch.html">GridSearch()</a></code>.</li>
+<li>Unchanged:
+<ul><li>the internal biclustering of <code><a href="../reference/LDB.html">LDB()</a></code> and <code><a href="../reference/BINET.html">BINET()</a></code>, which keeps the legacy start for its Mathematica cross-validation;</li>
+<li>the fits with <code>init = "legacy"</code>, which are identical to 2.3.1;</li>
+<li>the EM cycle itself. Its row-wise softmax now goes through the matrix <code>row_softmax()</code>, which gives bit-identical results and is faster.</li>
+</ul></li>
+</ul></div>
+<div class="section level3">
 <h3 id="reference-matrices-binary-keeps-frp-polytomous-returns-bcrm-and-bbrm-2-4-0">Reference matrices: binary keeps <code>FRP</code>, polytomous returns <code>BCRM</code> and <code>BBRM</code>
 <a class="anchor" aria-label="anchor" href="#reference-matrices-binary-keeps-frp-polytomous-returns-bcrm-and-bbrm-2-4-0"></a></h3>
 <p>The estimated probabilities of a biclustering are a reference matrix; a row of it, read along the classes or ranks, is a profile. Binary data keep the terms of Shojima (2022); polytomous data, which the book does not cover, now get the names exametrika uses for them.</p>

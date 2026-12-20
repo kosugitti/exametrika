@@ -196,11 +196,11 @@ X <- J15S500$U[1:100, ]
 colnames(X)[11:12] <- c("new1", "new2")
 eq <- equate(fit, X[, 1:12])
 eq$NewItems
-#>   ItemLabel Field Membership     logBF
-#> 1      new1     2          1 -3.809214
-#> 2      new2     2          1 -0.621552
+#>   ItemLabel Field Membership      logBF
+#> 1      new1     2          1 -3.8092172
+#> 2      new2     2          1 -0.6215468
 head(eq$Estimate)
 #> Student1 Student2 Student3 Student4 Student5 Student6 
-#>        1        2        2        3        1        3 
+#>        1        3        3        2        1        2 
 # }
 ```

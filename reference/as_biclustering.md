@@ -64,5 +64,5 @@ ref <- as_biclustering(fit$FRP, fit$FieldEstimated)
 p <- predict(ref, J15S500$U[1:5, ])
 p$Estimate
 #> Student1 Student2 Student3 Student4 Student5 
-#>        1        2        2        2        1 
+#>        1        3        3        3        1 
 ```

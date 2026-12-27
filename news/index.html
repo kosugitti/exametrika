@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">exametrika</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,7 +34,7 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="2.4.0" id="exametrika-240-development">exametrika 2.4.0 (development)<a class="anchor" aria-label="anchor" href="#exametrika-240-development"></a></h2>
+<h2 class="pkg-version" data-toc-text="2.4.0" id="exametrika-240">exametrika 2.4.0<a class="anchor" aria-label="anchor" href="#exametrika-240"></a></h2>
 <div class="section level3">
 <h3 id="breaking-change-binary-biclustering-tries-several-starts-init-2-4-0">Breaking change: binary biclustering tries several starts (<code>init</code>)<a class="anchor" aria-label="anchor" href="#breaking-change-binary-biclustering-tries-several-starts-init-2-4-0"></a></h3>
 <p><strong>Binary <code><a href="../reference/Biclustering.html">Biclustering()</a></code> gives different results from 2.3.1 on many data sets</strong> (both <code>method = "B"</code> and <code>method = "R"</code>). Use <code>init = "legacy"</code> to reproduce the earlier fits exactly.</p>
@@ -49,7 +49,7 @@
 <li>
 <code>nstart</code> random starts (default 10), screened as in the ordinal fit.</li>
 </ul>
-A tie keeps <code>"legacy"</code>. Any one of the starts can be chosen alone. On the sample and simulated data no single start reached the largest ELBO everywhere. The comparison is in <code>develop/20261220_bicl_binary_init_compare.R</code>.</li>
+A tie keeps <code>"legacy"</code>. Any one of the starts can be chosen alone. On the sample and simulated data no single start reached the largest ELBO everywhere.</li>
 <li>The fit returns <code>init</code>, <code>init_selected</code> and <code>init_elbo</code>, as the ordinal fit does.</li>
 <li>
 <code>seed</code> sets the random starts and the k-means of <code>"dual"</code>. The session’s random number stream is left untouched.</li>

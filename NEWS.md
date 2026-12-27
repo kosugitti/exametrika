@@ -159,6 +159,12 @@ all increments.
   does. The difference was a constant that depends on the data only, so the
   selected graphs do not change; without missing responses nothing changes.
 
+## Internal
+
+* The package now calls `R_forceSymbols()` when it is loaded, as the
+  native-routine check of R-devel asks (since December 2026). Results are
+  unchanged.
+
 # exametrika 2.3.1
 
 ## Tests

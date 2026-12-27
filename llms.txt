@@ -1101,7 +1101,8 @@ CTT reliability and item analysis
 
 ## Scale Diagnostics
 
-Unidimensionality and monotonicity checks (Mokken-type scalability)
+Unidimensionality and monotonicity checks (Mokken-type scalability), and
+the order of the ranks after a fit
 
 - [`Scalability()`](https://kosugitti.github.io/exametrika/reference/Scalability.md)
   : Scalability Coefficients (Loevinger's H)
@@ -1109,6 +1110,8 @@ Unidimensionality and monotonicity checks (Mokken-type scalability)
   : Manifest Monotonicity (Rest-Score Regression)
 - [`MonotonicityCheck()`](https://kosugitti.github.io/exametrika/reference/MonotonicityCheck.md)
   : Check Unidimensionality and Monotonicity Before an Ordered Analysis
+- [`OrderCheck()`](https://kosugitti.github.io/exametrika/reference/OrderCheck.md)
+  : Check the Stochastic Order of the Ranks in an Ordinal Biclustering
 
 ## Item Analysis
 

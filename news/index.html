@@ -95,6 +95,14 @@ A tie keeps <code>"legacy"</code>. Any one of the starts can be chosen alone. On
 <li>The help pages of <code><a href="../reference/BNM_GA.html">BNM_GA()</a></code> and <code><a href="../reference/BNM_PBIL.html">BNM_PBIL()</a></code> now point to <code><a href="../reference/BNM_exact.html">BNM_exact()</a></code>.</li>
 </ul></div>
 <div class="section level3">
+<h3 id="new-ordercheck-violations-of-the-stochastic-order-of-the-ranks-2-4-0">New: <code>OrderCheck()</code>, violations of the stochastic order of the ranks<a class="anchor" aria-label="anchor" href="#new-ordercheck-violations-of-the-stochastic-order-of-the-ranks-2-4-0"></a></h3>
+<p><code><a href="../reference/OrderCheck.html">OrderCheck()</a></code> takes an ordinal <code><a href="../reference/Biclustering.html">Biclustering()</a></code> fit and counts the places where P(X &gt;= b) goes down from one rank to the next, for every field and category boundary. It returns the number, the largest size and the sum of the violations, over all and by field, the list of violations and the array of all increments.</p>
+<ul><li>
+<code>SOACflg</code> and <code>WOACflg</code> judge expected scores. An expected score can rise while the probability of passing one of the boundaries falls, so a fit under <code>estimation = "GTM"</code> can satisfy SOAC and still violate the stochastic order. <code><a href="../reference/OrderCheck.html">OrderCheck()</a></code> shows such cases. The isotonic fit has none.</li>
+<li>The classes of <code>method = "B"</code> are first sorted by expected test score.</li>
+<li>Decreases up to <code>tol</code> (default 1e-6, the tolerance of the isotonic solver) are not counted. The function describes the estimates and is not a test.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="bug-fix-2-4-0">Bug fix<a class="anchor" aria-label="anchor" href="#bug-fix-2-4-0"></a></h3>
 <ul><li>With missing responses, the BIC that <code><a href="../reference/BNM_GA.html">BNM_GA()</a></code>, <code><a href="../reference/BNM_PBIL.html">BNM_PBIL()</a></code> and <code><a href="../reference/LDLRA_PBIL.html">LDLRA_PBIL()</a></code> compute for each candidate (and show with <code>verbose = TRUE</code>) differed from the BIC <code><a href="../reference/BNM.html">BNM()</a></code> reports for the same graph: the benchmark model counted missing cells as incorrect responses, while <code><a href="../reference/TestFit.html">TestFit()</a></code> leaves them out. The benchmark now counts only observed responses, as <code><a href="../reference/TestFit.html">TestFit()</a></code> does. The difference was a constant that depends on the data only, so the selected graphs do not change; without missing responses nothing changes.</li>
 </ul></div>

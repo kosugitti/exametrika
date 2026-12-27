@@ -70,6 +70,10 @@ content varying by object subclass:
 
   Unidimensionality and monotonicity check
 
+- OrderCheck:
+
+  Violations of the stochastic order of the ranks
+
 - exametrikaData:
 
   Data structure details including response patterns and weights

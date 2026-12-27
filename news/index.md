@@ -182,6 +182,27 @@ random numbers are involved.
   now point to
   [`BNM_exact()`](https://kosugitti.github.io/exametrika/reference/BNM_exact.md).
 
+### New: `OrderCheck()`, violations of the stochastic order of the ranks
+
+[`OrderCheck()`](https://kosugitti.github.io/exametrika/reference/OrderCheck.md)
+takes an ordinal
+[`Biclustering()`](https://kosugitti.github.io/exametrika/reference/Biclustering.md)
+fit and counts the places where P(X \>= b) goes down from one rank to
+the next, for every field and category boundary. It returns the number,
+the largest size and the sum of the violations, over all and by field,
+the list of violations and the array of all increments.
+
+- `SOACflg` and `WOACflg` judge expected scores. An expected score can
+  rise while the probability of passing one of the boundaries falls, so
+  a fit under `estimation = "GTM"` can satisfy SOAC and still violate
+  the stochastic order.
+  [`OrderCheck()`](https://kosugitti.github.io/exametrika/reference/OrderCheck.md)
+  shows such cases. The isotonic fit has none.
+- The classes of `method = "B"` are first sorted by expected test score.
+- Decreases up to `tol` (default 1e-6, the tolerance of the isotonic
+  solver) are not counted. The function describes the estimates and is
+  not a test.
+
 ### Bug fix
 
 - With missing responses, the BIC that

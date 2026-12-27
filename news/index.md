@@ -221,6 +221,12 @@ the list of violations and the array of all increments.
   the selected graphs do not change; without missing responses nothing
   changes.
 
+### Internal
+
+- The package now calls `R_forceSymbols()` when it is loaded, as the
+  native-routine check of R-devel asks (since December 2026). Results
+  are unchanged.
+
 ## exametrika 2.3.1
 
 CRAN release: 2026-11-30

@@ -55,11 +55,12 @@ reference:
     - Dimensionality
 
   - title: Scale Diagnostics
-    desc: Unidimensionality and monotonicity checks (Mokken-type scalability)
+    desc: Unidimensionality and monotonicity checks (Mokken-type scalability), and the order of the ranks after a fit
     contents:
     - Scalability
     - ManifestMonotonicity
     - MonotonicityCheck
+    - OrderCheck
 
   - title: Item Analysis
     desc: Item-level analysis functions

@@ -134,6 +134,22 @@ item-wise best gives the exact optimum. No random numbers are involved.
   `maxParents`, `n_sets` and `alternatives` added.
 * The help pages of `BNM_GA()` and `BNM_PBIL()` now point to `BNM_exact()`.
 
+## New: `OrderCheck()`, violations of the stochastic order of the ranks
+
+`OrderCheck()` takes an ordinal `Biclustering()` fit and counts the places
+where P(X >= b) goes down from one rank to the next, for every field and
+category boundary. It returns the number, the largest size and the sum of the
+violations, over all and by field, the list of violations and the array of
+all increments.
+
+* `SOACflg` and `WOACflg` judge expected scores. An expected score can rise
+  while the probability of passing one of the boundaries falls, so a fit under
+  `estimation = "GTM"` can satisfy SOAC and still violate the stochastic
+  order. `OrderCheck()` shows such cases. The isotonic fit has none.
+* The classes of `method = "B"` are first sorted by expected test score.
+* Decreases up to `tol` (default 1e-6, the tolerance of the isotonic solver)
+  are not counted. The function describes the estimates and is not a test.
+
 ## Bug fix
 
 * With missing responses, the BIC that `BNM_GA()`, `BNM_PBIL()` and

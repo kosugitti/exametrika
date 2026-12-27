@@ -126,6 +126,37 @@ print_monotonicity_check_case <- function(x, digits) {
   return(invisible(x))
 }
 
+#' @title Print helper: OrderCheck
+#' @noRd
+print_order_check_case <- function(x, digits, n_max = 10) {
+  cat("Stochastic order of the ranks: P(X >= b) from one rank to the next\n")
+  cat(sprintf(
+    "Ordered: %s   Violations: %d of %d steps   (tolerance %s)\n",
+    x$ordered, x$n_viol, length(x$increment), format(x$tol)
+  ))
+  cat(sprintf(
+    "SOAC: %s   WOAC: %s   (these judge expected scores, not P(X >= b))\n",
+    x$SOACflg, x$WOACflg
+  ))
+  if (any(grepl("^Class", x$class_order))) {
+    cat("Classes sorted by expected test score:", x$class_order, "\n")
+  }
+  cat("\nBy field\n")
+  tab <- x$fields
+  tab[c("max_viol", "sum_viol")] <- round(tab[c("max_viol", "sum_viol")], digits)
+  print(tab, row.names = FALSE)
+  if (x$n_viol > 0) {
+    cat("\nLargest violations\n")
+    v <- utils::head(x$violations, n_max)
+    v$increment <- round(v$increment, digits)
+    print(v, row.names = FALSE)
+    if (x$n_viol > n_max) {
+      cat(sprintf("... %d more in $violations\n", x$n_viol - n_max))
+    }
+  }
+  return(invisible(x))
+}
+
 #' @title Print helper: exametrikaData
 #' @noRd
 print_exametrika_data_case <- function(x, digits) {

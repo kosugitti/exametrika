@@ -84,7 +84,14 @@ expect_same_gibbs <- function(pair) {
 
 test_that("binary IRM Gibbs: C++ matches the R reference on J15S500", {
   skip_if_not(r_has_long_double(), "R built without long double")
+  skip_on_cran()
   expect_same_gibbs(run_binary_pair(J15S500, seed = 2, maxiter = 10))
+})
+
+test_that("binary IRM Gibbs: C++ matches the R reference on small data", {
+  skip_if_not(r_has_long_double(), "R built without long double")
+  tmp <- suppressMessages(dataFormat(J15S500$U[1:80, ]))
+  expect_same_gibbs(run_binary_pair(tmp, seed = 2, maxiter = 5))
 })
 
 test_that("binary IRM Gibbs: C++ matches the R reference with missing data", {

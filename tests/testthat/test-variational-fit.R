@@ -44,7 +44,7 @@ test_that("one-mode models: elbo is the observed-data log-likelihood", {
 })
 
 test_that("binary biclustering: elbo = expected log-likelihood + entropies - prior constants", {
-  fit <- Biclustering(J35S515, ncls = 4, nfld = 3, method = "B")
+  fit <- Biclustering(J35S515, ncls = 4, nfld = 3, method = "B", init = "legacy")
   expect_equal(
     fit$elbo,
     fit$log_lik - fit$nobs * log(4) - fit$testlength * log(3) + sum(fit$entropy),

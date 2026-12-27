@@ -46,7 +46,7 @@ test_that("regression: longdataFormat handles colnames, sparse IDs, w, dups", {
 # NEWS: CTT()/BNM()/LDLRA()/LDB()/BINET() read response.type from the raw
 # argument instead of the formatted object, crashing on documented raw input.
 test_that("regression: CTT() and BNM() accept raw matrix input", {
-  rawU <- dataFormat(J15S500)$U
+  rawU <- dataFormat(J15S500)$U[, 1:6]
   expect_true(is.matrix(rawU))
   expect_no_error(ct <- CTT(rawU))
   expect_s3_class(ct, "CTT")

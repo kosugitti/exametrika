@@ -83,7 +83,7 @@ test_that("memberships stay finite and normalised on a large ordinal sample", {
     response.type = "ordinal"
   ))
   fit <- suppressWarnings(suppressMessages(
-    Biclustering(dat, ncls = 3, nfld = 3, method = "R")
+    Biclustering(dat, ncls = 3, nfld = 3, method = "R", nstart = 0)
   ))
 
   expect_true(all(is.finite(fit$ClassMembership)))

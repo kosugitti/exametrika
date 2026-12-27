@@ -155,6 +155,7 @@ test_that("the solver returns rows that are probability distributions", {
 })
 
 test_that("the C++ solution is a valid order-restricted solution on a larger table", {
+  skip_on_cran()
   # Size where the R reference is too slow to run in the test suite (~270s),
   # so check the properties directly instead of against the reference.
   set.seed(20260721)

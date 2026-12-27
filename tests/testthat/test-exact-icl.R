@@ -112,6 +112,7 @@ test_that("ICL_exact is invariant to renaming nominal categories", {
 })
 
 test_that("every model returns ICL_exact, NA for GTM and SOM", {
+  skip_on_cran()
   lca <- LCA(J15S500, ncls = 3)
   expect_true(is.finite(lca$ICL_exact))
   expect_equal(lca$ICL_exact_se, 0)
@@ -131,6 +132,21 @@ test_that("every model returns ICL_exact, NA for GTM and SOM", {
   expect_false(isTRUE(all.equal(est$ICL_exact, lca$ICL_exact)))
   # Printing shows the row
   expect_output(print(lca), "ICL_exact")
+})
+
+test_that("small data: ICL_exact is finite, and NA for GTM and SOM", {
+  tmp <- suppressMessages(dataFormat(J15S500$U[1:100, 1:6]))
+  expect_true(is.finite(LCA(tmp, ncls = 2)$ICL_exact))
+  expect_true(is.finite(LRA(tmp, nrank = 2)$ICL_exact))
+  expect_true(is.na(LRA(tmp, nrank = 2, method = "GTM")$ICL_exact))
+  expect_true(is.na(LRA(tmp, nrank = 2, method = "SOM")$ICL_exact))
+  rk <- function(est) {
+    return(suppressWarnings(Biclustering(tmp,
+      ncls = 2, nfld = 2, method = "R", estimation = est, init = "legacy", verbose = FALSE
+    )))
+  }
+  expect_true(is.finite(rk("isotonic")$ICL_exact))
+  expect_true(is.na(rk("GTM")$ICL_exact))
 })
 
 test_that("ICL_exact is reproducible and leaves the global stream alone", {

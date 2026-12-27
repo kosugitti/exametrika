@@ -322,16 +322,19 @@ test_that("binary conf and conf_class can be combined", {
 ### Isotonic (order-restricted) Ranklustering ---------------------
 
 test_that("isotonic is the default estimation for Ranklustering", {
+  skip_on_cran()
   res <- Biclustering(J35S515, ncls = 6, nfld = 5, method = "R", verbose = FALSE)
   expect_equal(res$estimation, "isotonic")
 })
 
 test_that("estimation is ignored (NA) for plain Biclustering", {
+  skip_on_cran()
   res <- Biclustering(J35S515, ncls = 6, nfld = 5, method = "B", verbose = FALSE)
   expect_true(is.na(res$estimation))
 })
 
 test_that("isotonic Ranklustering yields monotone Field Reference Profiles", {
+  skip_on_cran()
   res <- Biclustering(J35S515,
     ncls = 6, nfld = 5, method = "R",
     estimation = "isotonic", verbose = FALSE
@@ -344,6 +347,7 @@ test_that("isotonic Ranklustering yields monotone Field Reference Profiles", {
 })
 
 test_that("isotonic Ranklustering beats GTM on the log-likelihood", {
+  skip_on_cran()
   gtm <- Biclustering(J35S515,
     ncls = 6, nfld = 5, method = "R",
     estimation = "GTM", verbose = FALSE
@@ -356,6 +360,7 @@ test_that("isotonic Ranklustering beats GTM on the log-likelihood", {
 })
 
 test_that("isotonic df credit matches the PAVA block count vs GTM", {
+  skip_on_cran()
   gtm <- Biclustering(J35S515,
     ncls = 6, nfld = 5, method = "R",
     estimation = "GTM", verbose = FALSE
@@ -385,6 +390,7 @@ test_that("estimation argument rejects unknown values", {
 
 ### mixing = "estimate" (2.3.0): class side only
 test_that("Biclustering mixing = 'estimate' estimates the class weights only", {
+  skip_on_cran()
   tmp <- dataFormat(J35S515)
   eq <- Biclustering(tmp, ncls = 3, nfld = 3)
   expect_equal(eq$mixing, "equal")
@@ -407,6 +413,7 @@ test_that("Biclustering mixing = 'estimate' estimates the class weights only", {
 })
 
 test_that("Ranklustering mixing = 'estimate' works with isotonic and GTM", {
+  skip_on_cran()
   tmp <- dataFormat(J35S515)
   for (est in c("isotonic", "GTM")) {
     eq <- Biclustering(tmp, ncls = 3, nfld = 3, method = "R", estimation = est)
@@ -434,4 +441,34 @@ test_that("Biclustering mixing = 'estimate' does not duplicate a dominant patter
   expect_true(any(eq$LCD == 0))
   expect_true(all(es$LCD > 0))
   expect_true(max(es$ClassWeight) > 0.7)
+})
+
+test_that("small data: estimation, order and mixing of the binary fits", {
+  # The CRAN counterpart of the J35S515 blocks above
+  tmp <- suppressMessages(dataFormat(J15S500$U[1:120, ]))
+  fit <- function(...) {
+    return(suppressWarnings(
+      Biclustering(tmp, ncls = 3, nfld = 2, init = "legacy", verbose = FALSE, ...)
+    ))
+  }
+  iso <- fit(method = "R")
+  expect_equal(iso$estimation, "isotonic")
+  expect_true(all(apply(iso$FRP, 1, function(r) all(diff(r) >= -1e-9))))
+  expect_true(iso$SOACflg && iso$WOACflg)
+  expect_true(is.na(fit(method = "B")$estimation))
+
+  gtm <- fit(method = "R", estimation = "GTM")
+  nparam_gtm <- sum(diag(create_filter_matrix(3))) * 2
+  nparam_iso <- sum(apply(iso$FRP, 1, function(r) length(unique(round(r, 10)))))
+  expect_equal(
+    iso$TestFitIndices$model_df - gtm$TestFitIndices$model_df,
+    nparam_gtm - nparam_iso
+  )
+
+  est <- fit(method = "B", mixing = "estimate")
+  expect_equal(sum(est$ClassWeight), 1)
+  expect_equal(est$LogPrior, log(est$ClassWeight))
+  expect_equal(
+    est$TestFitIndices$model_df, fit(method = "B")$TestFitIndices$model_df - 2
+  )
 })

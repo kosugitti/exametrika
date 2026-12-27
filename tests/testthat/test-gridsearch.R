@@ -39,6 +39,7 @@ test_that("GridSearch Optimal Result Has Fit Indices", {
 })
 
 test_that("GridSearch LCA Method", {
+  skip_on_cran()
   tmp <- dataFormat(J15S500)
   result <- GridSearch(tmp,
     max_ncls = 4,
@@ -120,6 +121,7 @@ test_that("GridSearch skips settings that left a class empty (skip_empty)", {
 })
 
 test_that("GridSearch accepts index = 'BIC_elbo' and the fits carry it", {
+  skip_on_cran()
   tmp <- dataFormat(J15S500)
   res <- suppressMessages(GridSearch(tmp, max_ncls = 3, fun = "LCA", index = "BIC_elbo"))
   expect_equal(res$index, "BIC_elbo")
@@ -176,4 +178,16 @@ test_that("the importance sampler leaves no bound on the same grid", {
 test_that("a grid without bounds carries empty bound fields", {
   expect_equal(length(result_gs_bic$bound_settings), 0)
   expect_false(any(result_gs_bic$bound_matrix))
+})
+
+test_that("small data: GridSearch over LCA with index = 'BIC_elbo'", {
+  tmp <- suppressMessages(dataFormat(J15S500$U[1:100, 1:6]))
+  res <- suppressWarnings(suppressMessages(
+    GridSearch(tmp, max_ncls = 3, fun = "LCA", index = "BIC_elbo", verbose = FALSE)
+  ))
+  expect_equal(res$index, "BIC_elbo")
+  expect_true(res$optimal_ncls %in% 2:3)
+  f <- LCA(tmp, ncls = 2)
+  expect_equal(unname(res$index_vec["ncls2"]), f$BIC_elbo)
+  expect_equal(f$BIC_elbo, -2 * f$elbo + 2 * f$testlength * log(f$nobs))
 })

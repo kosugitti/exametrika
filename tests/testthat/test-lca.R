@@ -558,7 +558,7 @@ test_that("biclustering caveats name the reason that applies", {
   Q <- matrix(sample(1:4, 12 * 120, replace = TRUE), nrow = 120, ncol = 12)
   colnames(Q) <- paste0("Item", seq_len(12))
   dat <- dataFormat(as.data.frame(cbind(ID = seq_len(120), Q)))
-  b <- add_M2(suppressMessages(Biclustering(dat, ncls = 3, nfld = 2, method = "B")),
+  b <- add_M2(suppressMessages(Biclustering(dat, ncls = 3, nfld = 2, method = "B", nstart = 0)),
     verbose = FALSE
   )
   # the field partition is always taken as given
@@ -567,7 +567,7 @@ test_that("biclustering caveats name the reason that applies", {
 
   r <- add_M2(suppressMessages(Biclustering(dat,
     ncls = 3, nfld = 2,
-    method = "R", estimation = "GTM"
+    method = "R", estimation = "GTM", nstart = 0
   )), verbose = FALSE)
   expect_match(r$TestFitIndicesM2$caveat, "field partition")
   expect_match(r$TestFitIndicesM2$caveat, "regularisation")

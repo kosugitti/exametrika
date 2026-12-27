@@ -114,6 +114,7 @@ test_that("Phi Coefficient", {
 })
 
 test_that("Tetrachoric Correlation Matrix", {
+  skip_on_cran() # CRAN has the tiny CTT reference (test-tiny-ctt.R)
   result <- TetrachoricCorrelationMatrix(dat, na = -99) |>
     unclass() |>
     unname()

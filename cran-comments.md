@@ -1,36 +1,30 @@
-## Resubmission to fix the noLD check (2.3.1)
+## Submission of 2.4.0
 
-This patch release fixes the test failure reported by Prof. Ripley on
-2026-11-28 for the 'noLD' additional check (deadline 2026-12-19).
+This is a feature release. The previous version, 2.3.1, was accepted on
+2026-11-30.
 
-* Three tests in `test-irm-binary-cpp.R` require the C++ binary IRM Gibbs
-  sampler to agree bit for bit with the R reference implementation. The C++
-  code accumulates sums in long double to reproduce R's `sum()`; on an R
-  built with long double disabled `sum()` works in double, the rounding
-  differs and the two chains diverge. These tests are now skipped when
-  `.Machine$sizeof.longdouble` is 0. Estimation is unchanged.
-* No other changes.
+* New functions: `BNM_exact()` (exact structure learning for Bayesian network
+  models under an item order) and `OrderCheck()` (violations of the stochastic
+  order of the ranks in an ordinal biclustering).
+* Binary `Biclustering()` now tries several starting points and keeps the best
+  fit, so its results differ from 2.3.1 on many data sets.
+  `init = "legacy"` reproduces the earlier results. The change is described at
+  the top of NEWS.md.
+* Polytomous biclustering fits return the reference matrices under new names
+  (`BCRM`, and `BBRM` for ordinal data); the existing `FRP` is kept. The
+  return values on the help pages were checked against the objects returned.
 
 ## Test environments
 
-* local macOS (aarch64-apple-darwin), R 4.6.2: 0 errors, 0 warnings, 1 note
-  (Days since last update: 3, explained below)
-* R-hub v2 (GitHub Actions, commit 92bdbe4): nold (R-devel 2026-11-26
-  r90998), Linux, macOS arm64 and Windows on R-devel: Status OK on all four.
-  On nold the three bit-identity tests are skipped and all other tests pass.
-* win-builder R-devel (2026-11-17 r90926 ucrt): 1 NOTE (Days since last
-  update), check time 282 s
+* local macOS (aarch64-apple-darwin), R 4.6.2: [TO BE FILLED]
+* R-hub v2 (GitHub Actions): [TO BE FILLED]
+* win-builder R-devel: [TO BE FILLED]
 
 ## R CMD check results
 
-0 errors | 0 warnings | 1 note
-
-* Days since last update: 3. See the last paragraph.
+[TO BE FILLED]
 
 ## Reverse dependencies
 
-ggExametrika (the only reverse dependency on CRAN) is not affected: no
-exported code changed.
-
-The previous release (2.3.0) was accepted on 2026-11-25; this submission is
-less than a month later because it answers the CRAN request above.
+ggExametrika is the only reverse dependency on CRAN. All tests of its current
+version (1.3.0) pass with this version of exametrika.

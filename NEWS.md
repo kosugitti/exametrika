@@ -1,4 +1,4 @@
-# exametrika 2.4.0 (development)
+# exametrika 2.4.0
 
 ## Breaking change: binary biclustering tries several starts (`init`)
 
@@ -25,8 +25,7 @@ when started elsewhere.
 
   A tie keeps `"legacy"`. Any one of the starts can be chosen alone. On the
   sample and simulated data no single start reached the largest ELBO
-  everywhere. The comparison is in
-  `develop/20261220_bicl_binary_init_compare.R`.
+  everywhere.
 * The fit returns `init`, `init_selected` and `init_elbo`, as the ordinal fit
   does.
 * `seed` sets the random starts and the k-means of `"dual"`. The session's

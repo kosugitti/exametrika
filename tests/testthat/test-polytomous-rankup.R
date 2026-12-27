@@ -104,7 +104,8 @@ test_that("polytomous Biclustering returns BCRM (= FRP); ordinal also the BBRM (
   chk(rfit(ncls = 3, nfld = 2, method = "B", nstart = 0), "Class")
   # nominal categories have no order, hence no boundaries
   nom <- suppressMessages(Biclustering(
-    head_rows_dat(J20S600, 120), ncls = 3, nfld = 2, verbose = FALSE
+    head_rows_dat(J20S600, 120),
+    ncls = 3, nfld = 2, verbose = FALSE
   ))
   expect_null(nom$BBRM)
   expect_identical(nom$BCRM, nom$FRP)
@@ -113,7 +114,8 @@ test_that("polytomous Biclustering returns BCRM (= FRP); ordinal also the BBRM (
   expect_output(print(iso), "Expected score of each field \\(BFRP\\)")
   # rated: BCRM is the category array, FieldFRP the binary profile
   rat <- suppressMessages(Biclustering(
-    head_rows_dat(J21S300, 120), ncls = 3, nfld = 2, verbose = FALSE
+    head_rows_dat(J21S300, 120),
+    ncls = 3, nfld = 2, verbose = FALSE
   ))
   expect_identical(rat$BCRM, rat$FRP)
   expect_null(rat$BBRM)

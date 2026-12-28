@@ -16,13 +16,17 @@ This is a feature release. The previous version, 2.3.1, was accepted on
 
 ## Test environments
 
-* local macOS (aarch64-apple-darwin), R 4.6.2: [TO BE FILLED]
-* R-hub v2 (GitHub Actions): [TO BE FILLED]
-* win-builder R-devel: [TO BE FILLED]
+* local macOS (aarch64-apple-darwin), R 4.6.2: 1 NOTE (see below)
+* R-hub v2 (GitHub Actions), R-devel: linux, macos-arm64, windows, nold: OK
+* win-builder R-devel: OK
 
 ## R CMD check results
 
-[TO BE FILLED]
+0 errors | 0 warnings | 1 note
+
+The note appears only on the local macOS machine: the HTML version of the
+manual was not validated because the installed HTML Tidy is too old. It does not
+appear on R-hub or win-builder.
 
 ## Reverse dependencies
 

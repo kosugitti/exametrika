@@ -172,41 +172,17 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// iso_build_pi_cpp
-NumericMatrix iso_build_pi_cpp(NumericMatrix Mcount, NumericMatrix theta);
-RcppExport SEXP _exametrika_iso_build_pi_cpp(SEXP McountSEXP, SEXP thetaSEXP) {
+// iso_ipm_cpp
+List iso_ipm_cpp(NumericMatrix M, double eps, double feas, int maxit);
+RcppExport SEXP _exametrika_iso_ipm_cpp(SEXP MSEXP, SEXP epsSEXP, SEXP feasSEXP, SEXP maxitSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericMatrix >::type Mcount(McountSEXP);
-    Rcpp::traits::input_parameter< NumericMatrix >::type theta(thetaSEXP);
-    rcpp_result_gen = Rcpp::wrap(iso_build_pi_cpp(Mcount, theta));
-    return rcpp_result_gen;
-END_RCPP
-}
-// iso_upper_cum_cpp
-NumericMatrix iso_upper_cum_cpp(NumericMatrix P);
-RcppExport SEXP _exametrika_iso_upper_cum_cpp(SEXP PSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericMatrix >::type P(PSEXP);
-    rcpp_result_gen = Rcpp::wrap(iso_upper_cum_cpp(P));
-    return rcpp_result_gen;
-END_RCPP
-}
-// iso_dual_map_cpp
-List iso_dual_map_cpp(NumericMatrix Mcount, int maxiter, double tol, double viol_tol, bool fast);
-RcppExport SEXP _exametrika_iso_dual_map_cpp(SEXP McountSEXP, SEXP maxiterSEXP, SEXP tolSEXP, SEXP viol_tolSEXP, SEXP fastSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericMatrix >::type Mcount(McountSEXP);
-    Rcpp::traits::input_parameter< int >::type maxiter(maxiterSEXP);
-    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
-    Rcpp::traits::input_parameter< double >::type viol_tol(viol_tolSEXP);
-    Rcpp::traits::input_parameter< bool >::type fast(fastSEXP);
-    rcpp_result_gen = Rcpp::wrap(iso_dual_map_cpp(Mcount, maxiter, tol, viol_tol, fast));
+    Rcpp::traits::input_parameter< NumericMatrix >::type M(MSEXP);
+    Rcpp::traits::input_parameter< double >::type eps(epsSEXP);
+    Rcpp::traits::input_parameter< double >::type feas(feasSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    rcpp_result_gen = Rcpp::wrap(iso_ipm_cpp(M, eps, feas, maxit));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -292,9 +268,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_exametrika_grm_item_grad_cpp", (DL_FUNC) &_exametrika_grm_item_grad_cpp, 3},
     {"_exametrika_irm_binary_gibbs_cpp", (DL_FUNC) &_exametrika_irm_binary_gibbs_cpp, 13},
     {"_exametrika_irm_gibbs_core_cpp", (DL_FUNC) &_exametrika_irm_gibbs_core_cpp, 11},
-    {"_exametrika_iso_build_pi_cpp", (DL_FUNC) &_exametrika_iso_build_pi_cpp, 2},
-    {"_exametrika_iso_upper_cum_cpp", (DL_FUNC) &_exametrika_iso_upper_cum_cpp, 1},
-    {"_exametrika_iso_dual_map_cpp", (DL_FUNC) &_exametrika_iso_dual_map_cpp, 5},
+    {"_exametrika_iso_ipm_cpp", (DL_FUNC) &_exametrika_iso_ipm_cpp, 4},
     {"_exametrika_qBiNormal_cpp", (DL_FUNC) &_exametrika_qBiNormal_cpp, 3},
     {"_exametrika_polychoric_likelihood_cpp", (DL_FUNC) &_exametrika_polychoric_likelihood_cpp, 2},
     {"_exametrika_polychoric_cpp", (DL_FUNC) &_exametrika_polychoric_cpp, 2},

@@ -682,7 +682,7 @@ eq_item_profiles <- function(counts, ncat, model, method, alpha, const) {
     Qj <- ncat[j]
     n_j <- matrix(counts[j, , seq_len(Qj)], nrow = C) # C x Qj
     if (model == "LRAordinal" && method == "isotonic" && Qj >= 2) {
-      P_j <- iso_dual_map(n_j + (alpha - 1), tol = 1e-6)
+      P_j <- iso_dual_map(n_j + (alpha - 1))
     } else {
       numer <- pmax(n_j + alpha - 1, 0)
       tot <- rowSums(numer)

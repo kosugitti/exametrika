@@ -41,6 +41,29 @@ when started elsewhere.
   * the EM cycle itself. Its row-wise softmax now goes through the matrix
     `row_softmax()`, which gives bit-identical results and is faster.
 
+## Bug fix: order-restricted fits of ordinal data (BIC and order violations)
+
+**AIC, BIC, `BIC_elbo` and the other indices of the isotonic ordinal
+Ranklustering and the isotonic ordinal `LRA()` change, and the number of ranks
+or fields they select can change with them.** Binary data and the GTM and SOM
+methods are not affected.
+
+* The number of free parameters was too large. Ranks pooled by the order
+  restriction should count as one, but the pooled values agreed only to about
+  1e-6 while they were compared at ten decimals, so many blocks were counted
+  several times. An isotonic `LRA(J5S1000, nrank = 10)` was charged 116
+  boundary parameters instead of 64. Pooling is now read from the active
+  constraints, and pooled ranks share the same value to the last bit.
+* The restriction could be breached without notice. When some categories had
+  almost no responses, the dual coordinate ascent could stop away from the
+  optimum. It is replaced by an interior point method, which reaches the
+  optimum on such tables. A fit whose last M-step does not converge now gives
+  a warning.
+* The estimates themselves barely move on data that follow the order. On data
+  that contradict it, they can change noticeably, and the ELBO can be lower
+  than before because the earlier fit was outside the restriction.
+* `equate()` and `ICL_exact` use the same solver.
+
 ## Reference matrices: binary keeps `FRP`, polytomous returns `BCRM` and `BBRM`
 
 The estimated probabilities of a biclustering are a reference matrix; a row of

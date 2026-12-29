@@ -270,7 +270,7 @@ log_order_is_once <- function(a, M, b) {
 #'   batch was zero.
 #' @noRd
 log_order_is <- function(a, M, batches = 20) {
-  b <- iso_dual_map(a, tol = 1e-10) * rowSums(a)
+  b <- iso_dual_map(a) * rowSums(a)
   lp <- vapply(seq_len(batches), function(i) log_order_is_once(a, M, b), numeric(1))
   n_zero <- sum(!is.finite(lp))
   if (n_zero == batches) {

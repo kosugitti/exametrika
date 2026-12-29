@@ -320,9 +320,10 @@ Biclustering.default <- function(U, na = NULL, Z = NULL, w = NULL, ...) {
 #'     pool-adjacent-violators step, which under the default flat prior is the
 #'     exact order-restricted MLE (Ayer et al. 1955); for ordinal data it is
 #'     the stochastic-order-restricted multinomial MAP, reduced to an MLE by
-#'     treating counts plus Dirichlet pseudocounts as data and solved by a
-#'     Fenchel-dual algorithm in the framework of El Barmi & Dykstra (1994),
-#'     who treat multinomial MLE under general convex constraints.
+#'     treating counts plus Dirichlet pseudocounts as data (El Barmi &
+#'     Dykstra 1994) and solved by an interior point method. Ranks pooled by
+#'     the restriction get exactly the same boundary probability, and AIC,
+#'     BIC and the other indices count each pooled block once.
 #'   * "GTM": the original filter-based smoothing of Shojima (2012).
 #' @param conf Confirmatory parameter for pre-specified field assignments. Can be either:
 #'   * A vector with items and corresponding fields in sequence

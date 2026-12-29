@@ -4,8 +4,8 @@
 #' such as Likert-scale responses or graded items.
 #'
 #' @param method Estimation method. One of "isotonic" (order-restricted MAP;
-#'   rank ordering imposed in the M-step by the Fenchel-dual stochastic-order
-#'   solver, no filter) or "GTM" (Gaussian Topographic Mapping; filter
+#'   rank ordering imposed in the M-step by the stochastic-order
+#'   restriction, no filter) or "GTM" (Gaussian Topographic Mapping; filter
 #'   smoothing). Default is "isotonic".
 #' @param alpha Dirichlet concentration for the category probabilities, used by
 #'   \code{method = "isotonic"} (the polytomous analogue of the binary
@@ -365,6 +365,10 @@ LRA.ordinal <- function(U,
   if (verbose) {
     message("\nStarting EM estimation for Restricted Model...")
   }
+  # Free boundary levels of each item and whether its M-step converged
+  # (isotonic only)
+  iso_free <- rep(NA_real_, nitems)
+  iso_ok <- rep(TRUE, nitems)
   converge <- TRUE
   FLG <- TRUE
   while (FLG) {
@@ -374,15 +378,16 @@ LRA.ordinal <- function(U,
     rankProf <- row_softmax(llmat)
 
     if (method == "isotonic") {
-      # Order-restricted MAP per item (Fenchel dual; no filter)
+      # Order-restricted MAP per item (iso_fit(); no filter)
       ecount <- t(uuMat) %*% rankProf
       for (j in 1:nitems) {
         rows_j <- design1[j, 1]:design1[j, 2]
         Mcount <- t(ecount[rows_j, , drop = FALSE]) + (alpha - 1)
-        # Own iteration budget; see the note in Biclustering.ordinal().
-        Pj <- iso_dual_map(Mcount, tol = 1e-6)
-        catRefMat[rows_j, ] <- t(Pj)
-        refMat111[rows_j, ] <- apply(Pj, 1, function(pr) rev(cumsum(rev(pr))))
+        fit_j <- iso_fit(Mcount)
+        catRefMat[rows_j, ] <- t(fit_j$P)
+        refMat111[rows_j, ] <- rbind(1, t(fit_j$S))
+        iso_free[j] <- fit_j$n_free
+        iso_ok[j] <- fit_j$converged
       }
     } else {
       # GTM: filter smoothing
@@ -510,14 +515,12 @@ LRA.ordinal <- function(U,
   # Fit Indices -----------------------------------------------------
 
   if (method == "isotonic") {
-    # shape-restricted df per item: number of distinct boundary values
-    # (ties from rank pooling / adjacent-category equality reduce the count).
-    # Benchmark has nitems saturated groups per threshold, so the model df is
-    # (ncat - 1) * nitems minus the free (distinct) boundary levels.
-    item_free <- sapply(1:nitems, function(j) {
-      rows_j <- (design1[j, 1] + 1):design1[j, 2]
-      length(unique(round(as.vector(refMat111[rows_j, , drop = FALSE]), 10)))
-    })
+    # Shape-restricted df per item: pooled blocks of ranks at each boundary,
+    # read from the active constraints (see iso_n_free()). Benchmark has nitems
+    # saturated groups per threshold, so the model df is (ncat - 1) * nitems
+    # minus the free boundary levels.
+    item_free <- iso_free
+    iso_warn_unconverged(iso_ok, "item")
     itemdf <- (ncat - 1) * nitems - item_free
   } else {
     itemdf <- (ncat - 1) * (nitems - sum(diag(Fil)))

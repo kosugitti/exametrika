@@ -326,11 +326,10 @@ iso_upper_cum <- function(P) {
 
 #' @title Order-restricted MAP for one ordinal item (Fenchel dual, R reference)
 #' @description
-#' Pure-R reference implementation of \code{iso_dual_map()}. The package uses
-#' the C++ version (\code{src/isotonic_core.cpp}), which reproduces this
-#' function's arithmetic operation for operation; this one is retained so the
-#' test suite can check the two against each other and so the algorithm stays
-#' readable. Do not call it from model code: it is 100-500x slower.
+#' The dual coordinate ascent used up to 2.3.1, in plain R. Models use
+#' \code{iso_fit()} instead; this one is kept so that the tests can compare two
+#' unrelated methods on tables without zero counts. With counts near zero it
+#' can stall away from the optimum, so do not call it from model code.
 #'
 #' Solves the stochastic-order-restricted multinomial MAP for a single item's
 #' expected-count matrix by dual coordinate ascent. The MAP is reduced to a
@@ -481,38 +480,104 @@ iso_dual_map_ref <- function(Mcount, maxiter = 1000, tol = 1e-7,
 }
 
 
-#' @title Order-restricted MAP for one ordinal item (Fenchel dual)
+#' @title Settings of the order-restricted M-step
 #' @description
-#' Dual coordinate ascent for the stochastic-order-restricted multinomial MAP.
-#' The MAP is reduced to an MLE by treating \code{Mcount} (counts plus Dirichlet
-#' pseudocounts) as data; the restricted MLE follows the Fenchel-dual framework
-#' of El Barmi & Dykstra (1994), which treats the MLE only (see
-#' \code{iso_dual_map_ref()}). This is the entry point used by
-#' \code{LRA.ordinal()} and \code{Biclustering.ordinal()}; the work is done in
-#' C++ (\code{src/isotonic_core.cpp}). The C++ routine follows the same
-#' arithmetic as the R reference \code{iso_dual_map_ref()} and additionally
-#' exploits the fact that raising one multiplier \eqn{\theta_{cq}} only changes
-#' ranks \eqn{c} and \eqn{c+1}, so the inner bisection rebuilds two rows
-#' instead of all of them. Results are identical; the speedup is roughly
-#' 100x (small tables) to 500x (e.g. 20 ranks x 6 categories).
-#'
-#' Convergence is judged by the per-sweep change in the log-likelihood, NOT by
-#' the residual order violation: each sweep ties the last-processed constraint,
-#' so the violation looks negligible while the multipliers are still drifting
-#' toward the optimum over many sweeps (fully rank-reversed inputs need dozens of
-#' sweeps to pool all boundaries).
-#' @param Mcount (nrank x ncat) expected counts plus Dirichlet pseudocounts.
-#' @param maxiter maximum dual sweeps.
-#' @param tol stop when the relative change in the log-likelihood between sweeps
-#'   falls below this.
-#' @param viol_tol stop only once the largest violation of the stochastic order
-#'   is also below this. See \code{iso_dual_map_ref()}.
-#' @return (nrank x ncat) order-restricted category-probability matrix.
+#' The one place that holds the numerical settings of \code{iso_fit()}.
+#' \code{tol} bounds the duality gap and the residuals of the optimality
+#' conditions, with the counts scaled so that a rank holds one response on
+#' average. It decides how clearly the active constraints separate from the
+#' others: at 1e-10 the multiplier and the slack of a constraint typically
+#' differ by four orders of magnitude or more. \code{feas_tol} is the error
+#' allowed in the row sums and slacks before \code{iso_fit()} makes them exact.
 #' @noRd
-iso_dual_map <- function(Mcount, maxiter = 1000, tol = 1e-7, viol_tol = 1e-6) {
-  fit <- iso_dual_map_cpp(Mcount,
-    maxiter = maxiter, tol = tol,
-    viol_tol = viol_tol, fast = TRUE
-  )
-  return(fit$P)
+iso_control <- function() {
+  return(list(tol = 1e-10, feas_tol = 1e-8, maxiter = 200L, min_count = 1e-10))
+}
+
+#' @title Order-restricted MAP for one ordinal item or field
+#' @description
+#' Solves the stochastic-order-restricted multinomial MAP across ranks with a
+#' primal-dual interior point method (\code{src/isotonic_ipm.cpp}). The MAP is
+#' an MLE with the counts plus Dirichlet pseudocounts as data; the restriction
+#' is that of El Barmi & Dykstra (1994).
+#'
+#' Which ranks are pooled is read from the constraints, not from how close two
+#' probabilities are: a constraint is active when its multiplier exceeds its
+#' slack. Ranks joined by active constraints then get the same boundary
+#' probability to the last bit, so the order holds exactly.
+#'
+#' Where a rank has no count in several categories and the order forces
+#' probability on them, the likelihood does not say how to share it out; the
+#' value returned there is one of many maximisers.
+#' @param Mcount (nrank x ncat) expected counts plus Dirichlet pseudocounts.
+#' @param tol,maxiter see \code{iso_control()}.
+#' @return A list: \code{P} (nrank x ncat), the boundary probabilities
+#'   \code{S} (nrank x (ncat - 1)), \code{tie} ((nrank - 1) x (ncat - 1),
+#'   TRUE where ranks c and c + 1 are pooled at the boundary), \code{n_free}
+#'   (see \code{iso_n_free()}), \code{converged} and \code{iter}.
+#' @noRd
+iso_fit <- function(Mcount, tol = iso_control()$tol,
+                    maxiter = iso_control()$maxiter) {
+  M <- pmax(as.matrix(Mcount), iso_control()$min_count)
+  dimnames(M) <- NULL
+  C <- nrow(M)
+  B <- ncol(M) - 1
+  if (C == 1 || B == 0) {
+    P <- M / rowSums(M)
+    S <- if (B == 0) matrix(0, C, 0) else iso_upper_cum(P)
+    tie <- matrix(FALSE, C - 1, B)
+    return(list(P = P, S = S, tie = tie, n_free = iso_n_free(tie), converged = TRUE, iter = 0L))
+  }
+  fit <- iso_ipm_cpp(M, eps = tol, feas = iso_control()$feas_tol, maxit = as.integer(maxiter))
+  S <- fit$S
+  # One value per pooled block. Going down from the highest boundary, taking
+  # the block maximum and the running maximum keeps three things at once:
+  # equal values within a block, the order across ranks, and P(>= b) no
+  # smaller than P(>= b + 1).
+  for (b in rev(seq_len(B))) {
+    v <- if (b < B) pmax(S[, b], S[, b + 1]) else pmax(S[, b], 0)
+    block <- cumsum(c(1, !fit$tie[, b]))
+    S[, b] <- pmin(cummax(as.vector(tapply(v, block, max))[block]), 1)
+  }
+  P <- cbind(1, S) - cbind(S, 0)
+  return(list(
+    P = P, S = S, tie = fit$tie, n_free = iso_n_free(fit$tie),
+    converged = fit$converged, iter = fit$iter
+  ))
+}
+
+#' @title Number of free parameters of an order-restricted table
+#' @description
+#' The one place that defines the count behind AIC, BIC and the other indices:
+#' the number of pooled blocks of ranks, summed over the category boundaries.
+#' A table with C ranks and B boundaries has C * B boundary probabilities and
+#' loses one for every active order constraint. Probabilities that happen to be
+#' (almost) zero are still counted, as they are without the restriction.
+#' @param tie the \code{tie} matrix of \code{iso_fit()}.
+#' @noRd
+iso_n_free <- function(tie) {
+  return((nrow(tie) + 1) * ncol(tie) - sum(tie))
+}
+
+#' @title Category probabilities of the order-restricted MAP
+#' @description \code{iso_fit()} for callers that need the probabilities only.
+#' @inheritParams iso_fit
+#' @noRd
+iso_dual_map <- function(Mcount, tol = iso_control()$tol,
+                         maxiter = iso_control()$maxiter) {
+  return(iso_fit(Mcount, tol = tol, maxiter = maxiter)$P)
+}
+
+#' @title Warn when the order-restricted M-step of the final cycle failed
+#' @noRd
+iso_warn_unconverged <- function(converged, what) {
+  if (!all(converged)) {
+    warning(
+      "The order-restricted estimate did not converge for ", what, " ",
+      paste(which(!converged), collapse = ", "),
+      "; its probabilities and the fit indices may be off.",
+      call. = FALSE
+    )
+  }
+  return(invisible(all(converged)))
 }

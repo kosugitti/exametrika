@@ -25,7 +25,7 @@ test_that("pava_up weighting matches Ayer weighted mean on a pooled block", {
 test_that("iso_dual_map returns a valid, order-restricted category matrix", {
   set.seed(42)
   M <- matrix(sample(2:40, 15, replace = TRUE), 3, 5) # 3 ranks x 5 categories
-  P <- iso_dual_map(M, tol = 1e-8)
+  P <- iso_dual_map(M)
   # each row a distribution
   expect_true(all(abs(rowSums(P) - 1) < 1e-8))
   expect_true(all(P > 0))
@@ -40,7 +40,7 @@ test_that("iso_dual_map (KL) beats per-threshold PAVA (L2) on likelihood", {
   set.seed(42)
   M <- matrix(sample(2:40, 15, replace = TRUE), 3, 5)
   ll <- function(P) sum(M * log(pmax(P, 1e-12)))
-  P_dual <- iso_dual_map(M, tol = 1e-8)
+  P_dual <- iso_dual_map(M)
   Sraw <- t(apply(M, 1, function(m) rev(cumsum(rev(m))) / sum(m)))
   Sp <- Sraw
   for (q in 2:5) Sp[, q] <- pava_up(Sraw[, q], rowSums(M))$fitted
@@ -51,7 +51,7 @@ test_that("iso_dual_map (KL) beats per-threshold PAVA (L2) on likelihood", {
 test_that("iso_dual_map reduces to weighted PAVA for binary (ncat = 2)", {
   set.seed(1)
   M <- matrix(sample(5:50, 8, replace = TRUE), 4, 2) # 4 ranks x 2 categories
-  P <- iso_dual_map(M, tol = 1e-10)
+  P <- iso_dual_map(M)
   # P(>= cat 2) across ranks == weighted PAVA of the raw proportion
   ref <- pava_up(M[, 2] / rowSums(M), rowSums(M))$fitted
   expect_equal(P[, 2], ref, tolerance = 1e-6)
@@ -94,7 +94,7 @@ test_that("pava_up preserves the weighted mean", {
 test_that("iso_dual_map returns the unconstrained MLE when input is already ordered", {
   # rank 1 concentrated on low categories, rank 2 on high -> order already holds
   M <- rbind(c(8, 1, 1), c(1, 1, 8))
-  P <- iso_dual_map(M, tol = 1e-10)
+  P <- iso_dual_map(M)
   expect_equal(P, M / rowSums(M), tolerance = 1e-8)
 })
 
@@ -111,20 +111,10 @@ test_that("iso_dual_map pools to the combined MLE under full reversal", {
   expect_equal(P[2, ], pooled, tolerance = 1e-5)
 })
 
-test_that("the C++ iso_dual_map agrees with the R reference", {
-  # iso_dual_map() dispatches to src/isotonic_core.cpp; iso_dual_map_ref() is
-  # the pure-R original. They implement the same method and converge to the
-  # same tolerance, but they are compared here to a tolerance rather than to
-  # the bit.
-  #
-  # Bit-for-bit agreement was attainable while both searches were bisections:
-  # the sequence of midpoints is made of exactly representable dyadic numbers
-  # and only the *sign* of the residual steers it, so differences far below the
-  # comparison threshold could not change the path. Both searches now use the
-  # residual's value -- Newton for the multiplier, Illinois for the dual
-  # variable -- and a difference in the last bits moves the next trial point,
-  # after which the two paths differ while converging to the same root. That is
-  # a property of value-driven root finding, not a defect in either version.
+test_that("the interior point method agrees with the dual coordinate ascent", {
+  # iso_dual_map_ref() is the method used up to 2.3.1. The two methods share
+  # nothing but the problem, so agreement on tables without zero counts checks
+  # both.
   cases <- list(
     rbind(c(1, 1, 8), c(8, 1, 1)), # full reversal, all boundaries pooled
     rbind(c(5, 25, 20), c(20, 5, 25)), # one boundary violated, one slack
@@ -134,11 +124,127 @@ test_that("the C++ iso_dual_map agrees with the R reference", {
   )
   for (M in cases) {
     expect_equal(
-      iso_dual_map(M, maxiter = 200, tol = 1e-8),
-      iso_dual_map_ref(M, maxiter = 200, tol = 1e-8),
-      tolerance = 1e-4
+      iso_dual_map(M),
+      iso_dual_map_ref(M, tol = 1e-12, viol_tol = 1e-9),
+      tolerance = 1e-6
     )
   }
+})
+
+test_that("tables with zero counts reach the maximum", {
+  # Maxima found by an unrelated optimiser (nloptr 2.x, SLSQP) with zero counts
+  # set to 1e-10. The coordinate ascent of 2.3.1 stopped at -79.43 on the
+  # second and -25.10 on the third, breaching the order by 0.37 and 0.44.
+  tables <- list(
+    rbind(c(12, 0, 3, 0), c(0, 7, 0, 9), c(5, 0, 0, 11), c(0, 0, 8, 2)),
+    rbind(
+      c(0, 0, 0, 6, 14), c(9, 0, 4, 0, 0), c(0, 11, 0, 0, 3),
+      c(3, 0, 0, 2, 0), c(0, 0, 10, 0, 8)
+    ),
+    rbind(c(0, 0, 20), c(15, 0, 0), c(0, 18, 0))
+  )
+  target <- c(-43.95252297, -81.98338393, -35.12607643)
+  for (i in seq_along(tables)) {
+    M <- tables[[i]]
+    fit <- iso_fit(M)
+    expect_true(fit$converged)
+    # The probabilities on zero counts need not be unique; the maximum is
+    expect_equal(sum((M * log(fit$P))[M > 0]), target[i], tolerance = 1e-8)
+    expect_true(all(diff(fit$S) >= 0))
+    expect_true(all(fit$P >= 0))
+  }
+})
+
+test_that("pooled ranks are equal to the last bit and counted from the constraints", {
+  # Full reversal: every boundary is one block
+  fit <- iso_fit(rbind(c(1, 1, 8), c(4, 3, 3), c(8, 1, 1)))
+  expect_true(all(fit$tie))
+  expect_identical(fit$n_free, 2)
+  expect_identical(fit$S[1, ], fit$S[3, ])
+  # Already ordered: nothing is pooled
+  fit <- iso_fit(rbind(c(8, 1, 1), c(1, 1, 8)))
+  expect_false(any(fit$tie))
+  expect_identical(fit$n_free, 4)
+  # In between: exact comparison (no rounding) gives the same number
+  set.seed(20261228)
+  for (i in 1:30) {
+    M <- matrix(stats::rgamma(24, shape = 0.7, scale = 15), nrow = 6, ncol = 4)
+    fit <- iso_fit(M)
+    expect_true(fit$converged)
+    expect_true(all(diff(fit$S) >= 0))
+    expect_true(all(diff(fit$S)[fit$tie] == 0))
+    expect_equal(fit$n_free, sum(apply(fit$S, 2, function(s) length(unique(s)))))
+    # A tenfold looser stopping rule must not change the count
+    expect_identical(iso_fit(M, tol = 1e-9)$n_free, fit$n_free)
+  }
+})
+
+test_that("the solver converges on sparse tables with uneven rank sizes", {
+  set.seed(20261229)
+  for (i in 1:100) {
+    C <- sample(2:15, 1)
+    Q <- sample(3:7, 1)
+    M <- matrix(rgamma(C * Q, 1) * 8 * rbinom(C * Q, 1, runif(1, 0.1, 1)), C, Q)
+    M <- M * 10^-runif(C, 0, sample(c(0, 9), 1))
+    fit <- iso_fit(M)
+    expect_true(fit$converged)
+    expect_true(all(diff(fit$S) >= 0) && all(fit$P >= 0))
+    expect_true(all(diff(fit$S)[fit$tie] == 0))
+  }
+})
+
+test_that("degenerate shapes are handled", {
+  one_rank <- iso_fit(matrix(c(2, 3, 5), nrow = 1))
+  expect_equal(one_rank$P, matrix(c(0.2, 0.3, 0.5), nrow = 1))
+  expect_equal(one_rank$n_free, 2)
+  # A rank and a category nobody uses
+  M <- rbind(c(5, 0, 3), c(0, 0, 0), c(2, 0, 6))
+  fit <- iso_fit(M)
+  expect_true(fit$converged)
+  expect_equal(rowSums(fit$P), rep(1, 3), tolerance = 1e-12)
+  expect_true(all(diff(fit$S) >= 0))
+})
+
+test_that("a breakdown of the solver is reported, never returned as NaN", {
+  # Nearly empty ranks around one large count; the solver may give up here
+  M <- rbind(
+    c(0, 0, 0), c(0, 0, 0), c(0, 0, 15), c(0, 0, 0),
+    c(1.6e-06, 0, 0), c(0, 0, 0), c(9.4e-09, 0, 0)
+  )
+  fit <- iso_fit(M)
+  expect_false(anyNA(fit$P))
+  expect_true(all(diff(fit$S) >= 0))
+  expect_equal(rowSums(fit$P), rep(1, 7), tolerance = 1e-12)
+})
+
+test_that("a solver that runs out of iterations says so", {
+  M <- rbind(c(1, 1, 8), c(8, 1, 1))
+  expect_false(iso_fit(M, maxiter = 2)$converged)
+  expect_warning(iso_warn_unconverged(c(TRUE, FALSE), "field"), "field 2")
+  expect_silent(iso_warn_unconverged(c(TRUE, TRUE), "field"))
+})
+
+test_that("Biclustering() and LRA() count the parameters from the constraints", {
+  # n_free of the models against an exact comparison of the reported profiles
+  blocks <- function(S) sum(apply(S, 2, function(s) length(unique(s)))) # ranks x boundaries
+  bic <- suppressMessages(Biclustering(J5S1000,
+    ncls = 3, nfld = 2, method = "R", estimation = "isotonic"
+  ))
+  Q <- dim(bic$BCRM)[3]
+  k <- sum(sapply(1:2, function(f) blocks(bic$BBRM[f, , 2:Q])))
+  expect_equal((bic$BIC_elbo + 2 * bic$elbo) / log(1000), k)
+  oc <- OrderCheck(bic, tol = 0)
+  expect_equal(oc$n_viol, 0)
+
+  lra <- suppressMessages(LRA(J5S1000, nrank = 4, method = "isotonic"))
+  icbr <- as.matrix(lra$ICBR[vapply(lra$ICBR, is.numeric, logical(1))])
+  # The first row of an item is P(>= lowest category) = 1
+  item <- factor(lra$ICBR$ItemLabel, levels = unique(lra$ICBR$ItemLabel))
+  k <- vapply(split(seq_along(item), item), function(r) {
+    blocks(t(icbr[r[-1], , drop = FALSE]))
+  }, numeric(1))
+  ncat <- as.vector(table(item))
+  expect_equal(lra$ItemFitIndices$model_df, unname(5 * (ncat - 1) - k))
 })
 
 test_that("the solver returns rows that are probability distributions", {
@@ -148,7 +254,7 @@ test_that("the solver returns rows that are probability distributions", {
   set.seed(20260728)
   for (i in 1:20) {
     M <- matrix(stats::rgamma(30, shape = 2, scale = 40), nrow = 6, ncol = 5)
-    P <- iso_dual_map(M, tol = 1e-6)
+    P <- iso_dual_map(M)
     expect_equal(rowSums(P), rep(1, 6), tolerance = 1e-9)
     expect_true(all(P >= 0))
   }
@@ -156,11 +262,9 @@ test_that("the solver returns rows that are probability distributions", {
 
 test_that("the C++ solution is a valid order-restricted solution on a larger table", {
   skip_on_cran()
-  # Size where the R reference is too slow to run in the test suite (~270s),
-  # so check the properties directly instead of against the reference.
   set.seed(20260721)
   M <- matrix(stats::runif(120, 1, 100), nrow = 20, ncol = 6)
-  P <- iso_dual_map(M, tol = 1e-7)
+  P <- iso_dual_map(M)
   expect_equal(rowSums(P), rep(1, 20), tolerance = 1e-8)
   expect_true(all(P > 0))
   S <- iso_upper_cum(P)
@@ -168,12 +272,9 @@ test_that("the C++ solution is a valid order-restricted solution on a larger tab
   expect_lt(max(S[-nrow(S), , drop = FALSE] - S[-1, , drop = FALSE]), 1e-6)
 })
 
-test_that("the sweeps stop on the order violation, not only on the likelihood", {
-  # Expected counts captured from a real EM run. Stopping on the log-likelihood
-  # alone leaves this table breaching the stochastic order by ~3e-3: near the
-  # optimum the likelihood moves quadratically while the violation is still
-  # shrinking geometrically, so the likelihood goes quiet several sweeps too
-  # early.
+test_that("an expected-count table with a nearly empty rank keeps the order", {
+  # Expected counts captured from a real EM run; the first and last ranks hold
+  # almost nobody.
   M <- structure(c(
     0.036522, 22.276696, 44.354879, 218.191657, 91.140243, 3e-06,
     0.370879, 46.030882, 69.993962, 22.48066, 36.123551, 6.7e-05,
@@ -181,12 +282,8 @@ test_that("the sweeps stop on the order violation, not only on the likelihood", 
     0, 16.967987, 83.060792, 2.972278, 74.78479, 0.214151,
     0, 3.72494, 166.932302, 8.084405, 73.686986, 0.571367
   ), dim = 6:5)
-  worst <- function(P) {
-    S <- iso_upper_cum(P)
-    return(max(S[-nrow(S), , drop = FALSE] - S[-1, , drop = FALSE]))
-  }
-  expect_gt(worst(iso_dual_map(M, viol_tol = Inf)), 1e-3)
-  expect_lt(worst(iso_dual_map(M)), 1e-6)
-  expect_lt(worst(iso_dual_map_ref(M)), 1e-6)
-  expect_equal(rowSums(iso_dual_map(M)), rep(1, 6), tolerance = 1e-12)
+  fit <- iso_fit(M)
+  expect_true(fit$converged)
+  expect_true(all(diff(fit$S) >= 0))
+  expect_equal(rowSums(fit$P), rep(1, 6), tolerance = 1e-12)
 })

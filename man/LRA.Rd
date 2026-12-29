@@ -68,8 +68,8 @@ it is converted to the exametrika class with the \code{\link{dataFormat}} functi
 \item{nrank}{Number of latent ranks to estimate. Must be between 2 and 20.}
 
 \item{method}{Estimation method. One of "isotonic" (order-restricted MAP;
-rank ordering imposed in the M-step by the Fenchel-dual stochastic-order
-solver, no filter) or "GTM" (Gaussian Topographic Mapping; filter
+rank ordering imposed in the M-step by the stochastic-order
+restriction, no filter) or "GTM" (Gaussian Topographic Mapping; filter
 smoothing). Default is "isotonic".}
 
 \item{mic}{Logical; if TRUE, forces Item Reference Profiles to be monotonically increasing. Default is FALSE.}

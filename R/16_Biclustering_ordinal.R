@@ -232,6 +232,10 @@ Biclustering.ordinal <- function(U,
   # lines below that touch log_w runs, so the fit is unchanged to the bit.
   run_em <- function(fldmemb, BCRM, BBRM, maxit = maxemt, quiet = FALSE,
                      log_w = rep(-log(ncls), ncls)) {
+    # Free boundary levels of each field and whether its M-step converged
+    # (isotonic only); they belong to BBRM and are rolled back with it
+    iso_free <- rep(NA_real_, nfld)
+    iso_ok <- rep(TRUE, nfld)
     # -Inf, not -1/const = -exp(J): the old sentinel sits above the real
     # log-likelihood on short tests with many respondents, which ended the
     # loop after one cycle while reporting convergence. The first pass skips
@@ -316,7 +320,7 @@ Biclustering.ordinal <- function(U,
         smoothed_memb <- clsmemb
       } else if (use_isotonic) {
         # No filter smoothing; the rank ordering is imposed in the M-step by the
-        # per-field Fenchel-dual stochastic-order MAP.
+        # per-field stochastic-order MAP.
         smoothed_memb <- clsmemb
       } else {
         # For Ranklustering
@@ -350,6 +354,8 @@ Biclustering.ordinal <- function(U,
       # restoring only BCRM leaves the two one iteration apart.
       oldBCRM <- BCRM
       oldBBRM <- BBRM
+      old_iso_free <- iso_free
+      old_iso_ok <- iso_ok
       Ufcq <- array(0, dim = c(nfld, ncls, maxQ))
       cUfcq <- array(0, dim = c(nfld, ncls, maxQ))
       for (q in 1:maxQ) {
@@ -365,22 +371,20 @@ Biclustering.ordinal <- function(U,
         # upper-cumulative (boundary) probabilities are monotone non-decreasing
         # across ranks at every threshold. The MAP is reduced to an MLE by
         # treating counts plus Dirichlet pseudocounts (U + alpha - 1) as data,
-        # and that MLE is solved by the Fenchel-dual coordinate ascent in
+        # and that MLE is solved by iso_fit() in
         # R/00_isotonic_CORE.R (El Barmi & Dykstra 1994, who treat the MLE only
         # under general convex constraints). This replaces
         # the independent per-cell boundary MLE plus the crude `mic` relabelling.
         for (f in 1:nfld) {
           Mcount <- matrix(Ufcq_prior[f, , ], nrow = ncls, ncol = maxQ)
-          # The solver gets its own iteration budget (its default, 100). It used to
-          # inherit the EM's `maxiter`, which coupled two unrelated loops: raising
-          # the EM cap to 1000 for the convergence fix silently raised the inner
-          # solver's cap tenfold as well. It converges well inside 100 here --
-          # the fit is identical for any EM cap from 100 to 1000 -- but the two
-          # budgets have no reason to move together.
-          Pf <- iso_dual_map(Mcount, tol = 1e-6)
-          BCRM[f, , ] <- Pf
+          # The settings live in iso_control(). BBRM takes the boundary
+          # probabilities as solved, so pooled ranks stay equal to the last bit.
+          fit_f <- iso_fit(Mcount)
+          BCRM[f, , ] <- fit_f$P
           BBRM[f, , 1] <- 1
-          BBRM[f, , 2:maxQ] <- iso_upper_cum(Pf)
+          BBRM[f, , 2:maxQ] <- fit_f$S
+          iso_free[f] <- fit_f$n_free
+          iso_ok[f] <- fit_f$converged
           BBRM[f, , maxQ + 1] <- 0
         }
       } else {
@@ -468,6 +472,8 @@ Biclustering.ordinal <- function(U,
         # Roll back the memberships together with the profiles
         BCRM <- oldBCRM
         BBRM <- oldBBRM
+        iso_free <- old_iso_free
+        iso_ok <- old_iso_ok
         clsmemb <- old_clsmemb
         fldmemb <- old_fldmemb
         smoothed_memb <- old_smoothed
@@ -496,7 +502,8 @@ Biclustering.ordinal <- function(U,
     }
     return(list(
       clsmemb = clsmemb, fldmemb = fldmemb, smoothed_memb = smoothed_memb,
-      BCRM = BCRM, BBRM = BBRM, emt = emt, converge = converge, log_w = log_w
+      BCRM = BCRM, BBRM = BBRM, emt = emt, converge = converge, log_w = log_w,
+      iso_free = iso_free, iso_ok = iso_ok
     ))
   }
 
@@ -566,13 +573,10 @@ Biclustering.ordinal <- function(U,
 
   ### Model Fit
   if (use_isotonic) {
-    # Shape-restricted df: distinct free boundary levels per field. The first
-    # boundary P(>= 1) = 1 is fixed, so only thresholds 2..maxQ are counted;
-    # rank pooling and adjacent-category ties reduce the count (Meyer &
-    # Woodroofe 2000), matching the ordinal LRA convention.
-    nparam <- sum(sapply(1:nfld, function(f) {
-      length(unique(round(as.vector(BBRM[f, , 2:maxQ, drop = FALSE]), 10)))
-    }))
+    # Shape-restricted df: pooled blocks of ranks at each boundary, read from
+    # the active constraints (see iso_n_free()). P(>= 1) = 1 is not counted.
+    nparam <- sum(best$iso_free)
+    iso_warn_unconverged(best$iso_ok, "field")
   } else if (model == 2) {
     nparam <- sum(diag(Fil)) * nfld * (maxQ - 1)
   } else {

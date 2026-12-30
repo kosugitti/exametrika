@@ -89,6 +89,26 @@ charge_test_params <- function(test, extra, nobs) {
   return(test)
 }
 
+#' Charge estimated field weights to a test fit
+#'
+#' They cost a degree of freedom each, but their sample is the J items, so the
+#' BIC and CAIC penalties use log(J) instead of log(n) for them (see
+#' R/00_VariationalFit.R).
+#' @param test ModelFit list
+#' @param extra number of estimated field weights (F - 1, or 0)
+#' @param nobs,nitems respondents and items
+#' @noRd
+charge_field_params <- function(test, extra, nobs, nitems) {
+  if (extra == 0) {
+    return(test)
+  }
+  test <- charge_test_params(test, extra, nobs)
+  shift <- extra * (log(nobs) - log(nitems))
+  test$BIC <- test$BIC - shift
+  test$CAIC <- test$CAIC - shift
+  return(test)
+}
+
 #' @title Model Fit Functions for Items
 #' @description
 #' A general function that returns the model fit indices.

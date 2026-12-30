@@ -178,6 +178,8 @@ build_conf_mat <- function(conf, nitems) {
 #'  \item{ClassMembership}{Matrix showing the probabilities of each examinee belonging to each class/rank}
 #'  \item{mixing}{\code{"equal"} or \code{"estimate"}.}
 #'  \item{ClassWeight}{The class weights used in the fit: \eqn{1/C} each, or the estimated mixing proportions.}
+#'  \item{mixing_field}{\code{"equal"} or \code{"estimate"}. Since 2.4.0.}
+#'  \item{FieldWeight}{The field weights used in the fit: \eqn{1/F} each, or the estimated mixing proportions. Since 2.4.0.}
 #'  \item{SmoothedMembership}{Matrix of smoothed class membership probabilities after filtering}
 #'  \item{FieldEstimated}{Vector of the most likely field assignments for each item}
 #'  \item{ClassEstimated}{Vector of the most likely class/rank assignments for each examinee}
@@ -375,9 +377,22 @@ Biclustering.default <- function(U, na = NULL, Z = NULL, w = NULL, ...) {
 #'   \code{"equal"} (default) fixes every class at \eqn{1/C}, the model of
 #'   Shojima (2022). \code{"estimate"} updates the weights in the M-step as
 #'   the mean class membership, adds \eqn{C - 1} parameters to the test fit
-#'   indices, and returns them in \code{ClassWeight}. The field weights stay
-#'   at \eqn{1/F}. See \code{\link{LCA}} for when this matters. \code{M2()}
+#'   indices, and returns them in \code{ClassWeight}. The field weights have
+#'   their own argument, \code{mixing_field}. See \code{\link{LCA}} for when this matters. \code{M2()}
 #'   counts the estimated weights as parameters.
+#' @param mixing_field How the field weights are treated, for every response
+#'   type. \code{"equal"} (default) fixes every field at \eqn{1/F}, the model
+#'   of Shojima (2022). \code{"estimate"} updates them as the mean field
+#'   membership and returns them in \code{FieldWeight}; it can be combined
+#'   freely with \code{mixing}. It matters when the fields are likely to hold
+#'   very different numbers of items. The \eqn{F - 1} weights are parameters,
+#'   but they are estimated from the \eqn{J} items however many respondents
+#'   there are, so BIC, CAIC, \code{BIC_elbo} and \code{ICL} charge them
+#'   \eqn{\log J} each and every other parameter \eqn{\log n}. A field that
+#'   runs empty keeps a weight near zero and rarely fills again; compare fits
+#'   with \code{GridSearch()}, which sets such solutions aside. With
+#'   \code{conf} the weights are the given shares of the items. \code{M2()}
+#'   takes the field partition as given and does not count the field weights.
 #' @param beta1 Beta distribution parameter 1 for prior density of field reference matrix. Default is 1.
 #' @param beta2 Beta distribution parameter 2 for prior density of field reference matrix. Default is 1.
 #' @param ... Additional arguments passed to specific methods.
@@ -423,9 +438,12 @@ Biclustering.binary <- function(U,
                                 init = c("auto", "quantile", "ward", "dual", "legacy"),
                                 nstart = 10,
                                 seed = 1,
-                                mixing = c("equal", "estimate"), ...) {
+                                mixing = c("equal", "estimate"),
+                                mixing_field = c("equal", "estimate"), ...) {
   warn_unused_dots(list(...), "Biclustering")
   mixing <- match.arg(mixing)
+  mixing_field <- match.arg(mixing_field)
+  estimate_v <- mixing_field == "estimate"
   init <- match.arg(init)
   tmp <- U
   U <- tmp$U * tmp$Z
@@ -533,7 +551,8 @@ Biclustering.binary <- function(U,
   # log-likelihood on short tests with many respondents, which ended the
   # loop after one cycle while reporting convergence. The first pass skips
   # the comparison instead (emt == 0).
-  run_em <- function(fldmemb, PiFR, maxit = maxemt, quiet = FALSE, log_w0 = NULL) {
+  run_em <- function(fldmemb, PiFR, maxit = maxemt, quiet = FALSE, log_w0 = NULL,
+                     log_v = rep(-log(nfld), nfld)) {
     test_log_lik <- -Inf
     old_test_log_lik <- -Inf
     emt <- 0
@@ -551,8 +570,9 @@ Biclustering.binary <- function(U,
       }
     }
     # Class weights: 1/C (Shojima, 2022), or estimated in the M-step as the
-    # mean class membership (mixing = "estimate", 2.3.0). The field prior
-    # stays 1/F.
+    # mean class membership (mixing = "estimate", 2.3.0). Field weights
+    # (log_v): 1/F, or the mean field membership (mixing_field = "estimate",
+    # 2.4.0). With equal weights the lines that touch log_v do not run.
     # A continued run (after a short screening run) keeps its weights.
     w <- rep(1 / ncls, ncls)
     if (!is.null(log_w0)) {
@@ -623,10 +643,17 @@ Biclustering.binary <- function(U,
       # log_lljf_adj <- lljf - max_log_lljf
       # log_fldmemb <- log_lljf_adj - log(rowSums(exp(log_lljf_adj)))
       old_fldmemb_cycle <- fldmemb
+      old_log_v <- log_v
+      if (estimate_v) {
+        lljf <- sweep(lljf, 2, log_v, "+")
+      }
       fldmemb <- row_softmax(lljf)
 
       if (!any(is.null(conf_mat))) {
         fldmemb <- conf_mat
+      }
+      if (estimate_v) {
+        log_v <- log_mean_membership(fldmemb)
       }
 
       cfr <- t(fldmemb) %*% t(tmp$Z * tmp$U) %*% smoothed_memb
@@ -676,6 +703,9 @@ Biclustering.binary <- function(U,
         # constant and is left out, so the stopping rule is unchanged.
         test_log_lik <- test_log_lik + sum(colSums(clsmemb) * log_w)
       }
+      if (estimate_v) {
+        test_log_lik <- test_log_lik + sum(colSums(fldmemb) * log_v)
+      }
       if (verbose && !quiet) {
         message(
           sprintf(
@@ -694,6 +724,7 @@ Biclustering.binary <- function(U,
         fldmemb <- oldfldmemb
         log_w <- old_log_w
         w <- exp(log_w)
+        log_v <- old_log_v
         break
       }
     }
@@ -715,7 +746,8 @@ Biclustering.binary <- function(U,
     }
     return(list(
       clsmemb = clsmemb, fldmemb = fldmemb, smoothed_memb = smoothed_memb,
-      PiFR = PiFR, emt = emt, converge = converge, w = w, log_w = log_w
+      PiFR = PiFR, emt = emt, converge = converge, w = w, log_w = log_w,
+      log_v = log_v
     ))
   }
 
@@ -800,7 +832,7 @@ Biclustering.binary <- function(U,
 
   fit_elbo <- function(f) {
     e <- vb_fit_block_binary(tmp$U, tmp$Z, f$clsmemb, f$fldmemb, f$PiFR, 0, const,
-      log_prior = f$log_w
+      log_prior = f$log_w, log_prior_field = if (estimate_v) f$log_v else NULL
     )$elbo
     return(if (is.finite(e)) e else -Inf)
   }
@@ -834,7 +866,7 @@ Biclustering.binary <- function(U,
       }
       g <- run_em(f$fldmemb, f$PiFR,
         maxit = maxemt - f$emt, quiet = TRUE,
-        log_w0 = f$log_w
+        log_w0 = f$log_w, log_v = f$log_v
       )
       g$emt <- g$emt + f$emt
       fits[[ri[k]]] <- g
@@ -854,6 +886,7 @@ Biclustering.binary <- function(U,
   converge <- best$converge
   w <- best$w
   log_w <- best$log_w
+  log_v <- best$log_v
   if (!converge) {
     message("\nReached the maximum number of iterations.")
     message("Warning: Algorithm may not have converged. Interpret results with caution.")
@@ -939,19 +972,23 @@ Biclustering.binary <- function(U,
   # Estimated class weights are C - 1 parameters of the test
   n_weight_params <- if (mixing == "estimate") ncls - 1 else 0
   FitIndices <- charge_test_params(FitIndices, n_weight_params, nobs)
+  # and estimated field weights F - 1, on the scale of the items
+  n_field_params <- if (estimate_v) nfld - 1 else 0
+  FitIndices <- charge_field_params(FitIndices, n_field_params, nobs, testlength)
   # Variational quantities, reported alongside. The log_lik above and the fit
   # indices built on it keep the reference implementation's expected
   # log-likelihood; elbo adds the posterior entropies and the class/field
   # prior constants to it. See R/00_VariationalFit.R.
   vb <- vb_fit_block_binary(tmp$U, tmp$Z, clsmemb, fldmemb, PiFR, nparam, const,
-    log_prior = log_w, n_weight_params = n_weight_params
+    log_prior = log_w, n_weight_params = n_weight_params,
+    log_prior_field = if (estimate_v) log_v else NULL, n_field_params = n_field_params
   )
   # Exact ICL (see R/00_ExactICL.R): Biclustering blocks are unordered;
   # isotonic Ranklustering carries the rank order as its prior; GTM has none.
   if (model == 1 || use_isotonic) {
     icl_ex <- icl_exact(binary_indicator_array(tmp$U, tmp$Z), clsmemb, fldmemb,
       alpha = c(beta2, beta1), ncat = rep(2, nfld), log_prior_cls = log_w,
-      ordered = use_isotonic
+      ordered = use_isotonic, log_prior_fld = if (estimate_v) log_v else NULL
     )
   } else {
     icl_ex <- list(ICL_exact = NA_real_, ICL_exact_se = NA_real_, ICL_exact_status = NA_character_)
@@ -997,6 +1034,8 @@ Biclustering.binary <- function(U,
     ClassWeight = w,
     # log class weights, read by predict() (see pred_ll_bicl_binary)
     LogPrior = log_w,
+    mixing_field = mixing_field,
+    FieldWeight = if (estimate_v) exp(log_v) else rep(1 / nfld, nfld),
     FieldEstimated = fld,
     ClassEstimated = cls,
     Students = StudentRank,

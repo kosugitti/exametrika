@@ -71,10 +71,13 @@ Biclustering.ordinal <- function(U,
                                  nstart = 10,
                                  seed = 1,
                                  mixing = c("equal", "estimate"),
+                                 mixing_field = c("equal", "estimate"),
                                  ...) {
   warn_unused_dots(list(...), "Biclustering")
   mixing <- match.arg(mixing)
   estimate_w <- mixing == "estimate"
+  mixing_field <- match.arg(mixing_field)
+  estimate_v <- mixing_field == "estimate"
   tmp <- U
   # Codes are shifted, not renumbered per item: a field's items share the
   # block probabilities, so category q must mean the same on every item.
@@ -228,10 +231,12 @@ Biclustering.ordinal <- function(U,
   # probabilities); run once per start requested by `init`.
   # Class weights: 1/C (Shojima, 2022), or estimated in the M-step as the mean
   # class membership (mixing = "estimate", 2.3.0), as in the binary
-  # Biclustering. The field prior stays 1/F. With equal weights none of the
-  # lines below that touch log_w runs, so the fit is unchanged to the bit.
+  # Biclustering. Field weights: 1/F, or the mean field membership
+  # (mixing_field = "estimate", 2.4.0). With equal weights none of the lines
+  # below that touch log_w or log_v runs, so the fit is unchanged to the bit.
   run_em <- function(fldmemb, BCRM, BBRM, maxit = maxemt, quiet = FALSE,
-                     log_w = rep(-log(ncls), ncls)) {
+                     log_w = rep(-log(ncls), ncls),
+                     log_v = rep(-log(nfld), nfld)) {
     # Free boundary levels of each field and whether its M-step converged
     # (isotonic only); they belong to BBRM and are rolled back with it
     iso_free <- rep(NA_real_, nfld)
@@ -273,6 +278,7 @@ Biclustering.ordinal <- function(U,
       old_fldmemb <- fldmemb
       old_smoothed <- smoothed_memb
       old_log_w <- log_w
+      old_log_v <- log_v
 
       # Precompute log(BBRM[,,q] - BBRM[,,q+1] + const) once per EM iteration.
       # Both E-steps (class and field) use the same values across all q; the old
@@ -342,10 +348,16 @@ Biclustering.ordinal <- function(U,
       # the class posterior's (which sums over items). This is where the old
       # min-subtraction bit first: from about 700 examinees the exponents passed
       # the clip and adjacent fields merged.
+      if (estimate_v) {
+        tmpH <- sweep(tmpH, 2, log_v, "+")
+      }
       fldmemb <- row_softmax(tmpH)
 
       if (!any(is.null(conf_mat))) {
         fldmemb <- conf_mat
+      }
+      if (estimate_v) {
+        log_v <- log_mean_membership(fldmemb)
       }
 
       ## Maximization
@@ -451,9 +463,15 @@ Biclustering.ordinal <- function(U,
       } else {
         -nobs * log(ncls)
       }
+      # The field prior term, in the same way
+      fld_prior_term <- if (estimate_v) {
+        sum(colSums(fldmemb) * log_v)
+      } else {
+        -nitems * log(nfld)
+      }
       test_log_lik <- sum(Ufcq_post * logP) +
         membership_entropy(clsmemb) + membership_entropy(fldmemb) +
-        cls_prior_term - nitems * log(nfld) +
+        cls_prior_term + fld_prior_term +
         (alpha - 1) * sum(logP)
 
       if (verbose) {
@@ -478,6 +496,7 @@ Biclustering.ordinal <- function(U,
         fldmemb <- old_fldmemb
         smoothed_memb <- old_smoothed
         log_w <- old_log_w
+        log_v <- old_log_v
         if (!is.finite(test_log_lik)) converge <- FALSE
         break
       }
@@ -503,6 +522,7 @@ Biclustering.ordinal <- function(U,
     return(list(
       clsmemb = clsmemb, fldmemb = fldmemb, smoothed_memb = smoothed_memb,
       BCRM = BCRM, BBRM = BBRM, emt = emt, converge = converge, log_w = log_w,
+      log_v = log_v,
       iso_free = iso_free, iso_ok = iso_ok
     ))
   }
@@ -521,7 +541,8 @@ Biclustering.ordinal <- function(U,
   }
   fit_elbo <- function(f) {
     e <- vb_fit_block(ZU, f$clsmemb, f$fldmemb, log(pmax(f$BCRM, 0) + const), 0,
-      log_prior = if (estimate_w) f$log_w else NULL
+      log_prior = if (estimate_w) f$log_w else NULL,
+      log_prior_field = if (estimate_v) f$log_v else NULL
     )$elbo
     return(if (is.finite(e)) e else -Inf)
   }
@@ -545,7 +566,7 @@ Biclustering.ordinal <- function(U,
     top <- order(-vapply(short, fit_elbo, numeric(1)))[seq_len(min(nkeep, length(ri)))]
     for (k in top) {
       f <- short[[k]]
-      g <- run_em(f$fldmemb, f$BCRM, f$BBRM, maxit = max(maxemt - f$emt, 1), log_w = f$log_w)
+      g <- run_em(f$fldmemb, f$BCRM, f$BBRM, maxit = max(maxemt - f$emt, 1), log_w = f$log_w, log_v = f$log_v)
       g$emt <- g$emt + f$emt
       fits[[ri[k]]] <- g
     }
@@ -562,9 +583,12 @@ Biclustering.ordinal <- function(U,
   emt <- best$emt
   converge <- best$converge
   log_w <- best$log_w
+  log_v <- best$log_v
   w <- if (estimate_w) exp(log_w) else rep(1 / ncls, ncls)
   # Estimated class weights are C - 1 parameters of the test
   n_weight_params <- if (estimate_w) ncls - 1 else 0
+  # Estimated field weights are F - 1, on the scale of the items
+  n_field_params <- if (estimate_v) nfld - 1 else 0
 
 
   cls <- max.col(clsmemb, ties.method = "first")
@@ -587,7 +611,8 @@ Biclustering.ordinal <- function(U,
   # (see the EM loop and R/00_VariationalFit.R); the same helper also returns
   # the respondent-side marginal, the posterior entropies and ICL.
   vb <- vb_fit_block(ZU, clsmemb, fldmemb, log(pmax(BCRM, 0) + const), nparam,
-    log_prior = if (estimate_w) log_w else NULL, n_weight_params = n_weight_params
+    log_prior = if (estimate_w) log_w else NULL, n_weight_params = n_weight_params,
+    log_prior_field = if (estimate_v) log_v else NULL, n_field_params = n_field_params
   )
   testell <- vb$elbo
   # Exact ICL (see R/00_ExactICL.R): Biclustering blocks are unordered;
@@ -597,7 +622,8 @@ Biclustering.ordinal <- function(U,
     icl_ex <- icl_exact(ZU, clsmemb, fldmemb,
       alpha = alpha, ncat = rep(maxQ, nfld),
       log_prior_cls = if (estimate_w) log_w else rep(-log(ncls), ncls),
-      ordered = use_isotonic, seed = seed
+      ordered = use_isotonic, seed = seed,
+      log_prior_fld = if (estimate_v) log_v else NULL
     )
   } else {
     icl_ex <- list(ICL_exact = NA_real_, ICL_exact_se = NA_real_, ICL_exact_status = NA_character_)
@@ -657,6 +683,7 @@ Biclustering.ordinal <- function(U,
     class = c("exametrika", "ModelFit")
   )
   FitIndices <- charge_test_params(FitIndices, n_weight_params, nobs)
+  FitIndices <- charge_field_params(FitIndices, n_field_params, nobs, nitems)
   FitIndices <- blank_unusable_fit(FitIndices)
   ScoreFit <- score_group_fit(tmp$Q, tmp$Z, vb$expected_log_lik, nparam)
 
@@ -786,6 +813,8 @@ Biclustering.ordinal <- function(U,
     ClassWeight = w,
     # log class weights, read by predict() (see pred_ll_bicl_poly)
     LogPrior = log(w),
+    mixing_field = mixing_field,
+    FieldWeight = if (estimate_v) exp(log_v) else rep(1 / nfld, nfld),
     FieldEstimated = fld,
     ClassEstimated = cls,
     Students = StudentRank,

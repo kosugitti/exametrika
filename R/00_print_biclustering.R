@@ -45,6 +45,7 @@ print_biclustering_case <- function(x, digits) {
   y <- matrix(x$LFD, byrow = TRUE, nrow = 1)
   rownames(y) <- "N of Items"
   colnames(y) <- paste("Field", 1:x$n_field)
+  y <- add_field_weight(y, x)
   print(round(y, digits))
   cat("\nModel Fit Indices\n")
   cat(paste("Number of Latent", x$msg, ":", x$n_class))
@@ -114,6 +115,7 @@ print_rated_biclustering_case <- function(x, digits) {
   y <- matrix(x$LFD, byrow = TRUE, nrow = 1)
   rownames(y) <- "N of Items"
   colnames(y) <- paste("Field", 1:x$n_field)
+  y <- add_field_weight(y, x)
   print(round(y, digits))
 
   # Layer 1: Binary fit indices
@@ -176,6 +178,7 @@ print_nominal_biclustering_case <- function(x, digits, fit_indices = "both") {
   y <- matrix(x$LFD, byrow = TRUE, nrow = 1)
   rownames(y) <- "N of Items"
   colnames(y) <- paste("Field", 1:x$n_field)
+  y <- add_field_weight(y, x)
   print(round(y, digits))
 
   cat("\nModel Fit Indices\n")
@@ -237,6 +240,7 @@ print_ordinal_biclustering_case <- function(x, digits, fit_indices = "both") {
   y <- matrix(x$LFD, byrow = TRUE, nrow = 1)
   rownames(y) <- "N of Items"
   colnames(y) <- paste("Field", 1:x$n_field)
+  y <- add_field_weight(y, x)
   print(round(y, digits))
 
   cat("Expected score of each field (BFRP)\n")
@@ -294,6 +298,7 @@ print_irm_case <- function(x, digits) {
   y <- matrix(x$LFD, byrow = TRUE, nrow = 1)
   rownames(y) <- "N of Items"
   colnames(y) <- paste("Field", 1:x$n_field)
+  y <- add_field_weight(y, x)
   print(round(y, digits))
 
   cat("\nModel Fit Indices\n")
@@ -305,4 +310,17 @@ print_irm_case <- function(x, digits) {
   colnames(y) <- "value"
   print(round(y, digits))
   print_variational_block(x, digits)
+}
+
+#' Add the estimated field weights to the field distribution, if there are any
+#' @param y one-row matrix with the number of items per field
+#' @param x fitted biclustering
+#' @noRd
+add_field_weight <- function(y, x) {
+  if (!identical(x$mixing_field, "estimate")) {
+    return(y)
+  }
+  y <- rbind(y, x$FieldWeight)
+  rownames(y)[nrow(y)] <- "Field Weight (estimated)"
+  return(y)
 }

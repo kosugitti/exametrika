@@ -50,7 +50,8 @@
 #' block probabilities integrated out under the prior of the fit, as in
 #' `ICL_exact`; the Beta or Dirichlet with parameter `alpha`, restricted to
 #' the ordered region when the fit is isotonic) with the marginal likelihood
-#' under the existing fields (equal prior weight on each field). The
+#' under the existing fields (weighted by the field weights of the fit,
+#' `1/F` unless it was made with `mixing_field = "estimate"`). The
 #' respondents enter with their hard assignment, as in `ICL_exact`. A
 #' positive value says that the item behaves unlike every field of the fit;
 #' in that case the field it was given is the least bad one, and a new field
@@ -183,6 +184,12 @@ equate.exametrika <- function(fit, newdata, na = NULL, maxiter = 100, tol = 1e-6
   if (bicl) {
     P <- eq_block_array(fit)
     logP <- log(pmax(P, 0) + const)
+    # Field weights of the fit: 1/F, or estimated (mixing_field, 2.4.0)
+    log_v <- if (identical(fit$mixing_field, "estimate")) {
+      log(as.vector(fit$FieldWeight))
+    } else {
+      NULL
+    }
   }
 
   m <- row_softmax(L_A)
@@ -194,10 +201,13 @@ equate.exametrika <- function(fit, newdata, na = NULL, maxiter = 100, tol = 1e-6
     # Expected counts of the new items: J_new x C x Q
     counts <- eq_counts(A, ms)
     if (bicl) {
-      # Field posterior of each new item (uniform prior over the fields)
+      # Field posterior of each new item, under the field weights of the fit
       llf <- matrix(0, nrow = dim(A)[2], ncol = dim(P)[1])
       for (q in seq_len(Q)) {
         llf <- llf + matrix(counts[, , q], ncol = ncls) %*% t(matrix(logP[, , q], ncol = ncls))
+      }
+      if (!is.null(log_v)) {
+        llf <- sweep(llf, 2, log_v, "+")
       }
       G <- row_softmax(llf)
       L_N <- matrix(0, nrow = NROW(A), ncol = ncls)
@@ -245,14 +255,14 @@ equate.exametrika <- function(fit, newdata, na = NULL, maxiter = 100, tol = 1e-6
     fld <- max.col(G, ties.method = "first")
     names(fld) <- nd$new_items
     ordered <- method == "isotonic"
-    logbf <- eq_new_field_logbf(A, m, P, logP, alpha, ordered, M, seed)
+    logbf <- eq_new_field_logbf(A, m, P, logP, alpha, ordered, M, seed, log_v)
     names(logbf) <- nd$new_items
     # The same diagnostic for the anchor items of this data, as the yardstick:
     # with many respondents every item departs from its field profile, so
     # a new item stands out only against what the fitted items score here.
     ndB <- list(XN = nd$XA[, nd$anchors, drop = FALSE], new_items = nd$anchors)
     A_anchor <- eq_new_items(fit, model, ndB, binary)$A
-    logbf_anchor <- eq_new_field_logbf(A_anchor, m, P, logP, alpha, ordered, M, seed)
+    logbf_anchor <- eq_new_field_logbf(A_anchor, m, P, logP, alpha, ordered, M, seed, log_v)
     names(logbf_anchor) <- nd$anchors
     ret$FieldMembership <- G
     ret$FieldEstimated <- fld
@@ -716,8 +726,9 @@ eq_icrp_frame <- function(profile, items, new_items, msg, ncls) {
 # their hard assignment. The first integrates the block probabilities out
 # under the Dirichlet(alpha) prior (the order-restricted one when ordered,
 # with the Monte Carlo of ICL_exact); the second averages the likelihood over
-# the existing fields with equal prior weight.
-eq_new_field_logbf <- function(A, m, P, logP, alpha, ordered, M, seed) {
+# the existing fields with the field weights of the fit (1/F when log_v is
+# NULL).
+eq_new_field_logbf <- function(A, m, P, logP, alpha, ordered, M, seed, log_v = NULL) {
   cls01 <- hard_membership(m)
   counts <- eq_counts(A, cls01)
   J <- dim(counts)[1]
@@ -732,8 +743,11 @@ eq_new_field_logbf <- function(A, m, P, logP, alpha, ordered, M, seed) {
     llf <- vapply(seq_len(nfld), function(f) {
       sum(n_j * matrix(logP[f, , ], nrow = C))
     }, numeric(1))
+    if (!is.null(log_v)) {
+      llf <- llf + log_v
+    }
     mx <- max(llf)
-    log_exist[j] <- mx + log(sum(exp(llf - mx))) - log(nfld)
+    log_exist[j] <- mx + log(sum(exp(llf - mx))) - if (is.null(log_v)) log(nfld) else 0
     log_own[j] <- log_dirmult_blocks(array(n_j, dim = c(1, C, Q)), alpha, Q)
   }
   if (ordered && C > 1) {

@@ -32,10 +32,13 @@ Biclustering.nominal <- function(U,
                                  maxiter = 1000,
                                  verbose = FALSE,
                                  alpha = 1,
-                                 mixing = c("equal", "estimate"), ...) {
+                                 mixing = c("equal", "estimate"),
+                                 mixing_field = c("equal", "estimate"), ...) {
   warn_unused_dots(list(...), "Biclustering")
   mixing <- match.arg(mixing)
   estimate_w <- mixing == "estimate"
+  mixing_field <- match.arg(mixing_field)
+  estimate_v <- mixing_field == "estimate"
   # Nominal categories have no order, so there is no Ranklustering: accept
   # the spelling of the other methods and refuse "R" by name
   if (!method %in% c("B", "Biclustering")) {
@@ -156,9 +159,11 @@ Biclustering.nominal <- function(U,
 
   # Class weights: 1/C (Shojima, 2022), or estimated in the M-step as the mean
   # class membership (mixing = "estimate", 2.3.0), as in the binary
-  # Biclustering. The field prior stays 1/F. With equal weights none of the
-  # lines that touch log_w runs, so the fit is unchanged to the bit.
+  # Biclustering. Field weights: 1/F, or the mean field membership
+  # (mixing_field = "estimate", 2.4.0). With equal weights none of the lines
+  # that touch log_w or log_v runs, so the fit is unchanged to the bit.
   log_w <- rep(-log(ncls), ncls)
+  log_v <- rep(-log(nfld), nfld)
 
   # iteration -------------------------------------------------------
   converge <- TRUE
@@ -183,6 +188,7 @@ Biclustering.nominal <- function(U,
     old_clsmemb <- clsmemb
     old_fldmemb <- fldmemb
     old_log_w <- log_w
+    old_log_v <- log_v
 
     tmpL <- matrix(0, nrow = nobs, ncol = ncls)
     for (q in 1:maxQ) {
@@ -210,10 +216,16 @@ Biclustering.nominal <- function(U,
 
     # Sums over examinees; see the note in row_softmax() for why the row maximum
     # is the only safe reference point here.
+    if (estimate_v) {
+      tmpH <- sweep(tmpH, 2, log_v, "+")
+    }
     fldmemb <- row_softmax(tmpH)
 
     if (!any(is.null(conf_mat))) {
       fldmemb <- conf_mat
+    }
+    if (estimate_v) {
+      log_v <- log_mean_membership(fldmemb)
     }
 
     ## Maximization
@@ -246,9 +258,15 @@ Biclustering.nominal <- function(U,
     } else {
       -nobs * log(ncls)
     }
+    # The field prior term, in the same way
+    fld_prior_term <- if (estimate_v) {
+      sum(colSums(fldmemb) * log_v)
+    } else {
+      -nitems * log(nfld)
+    }
     test_log_lik <- sum(Ufcq * logP) +
       membership_entropy(clsmemb) + membership_entropy(fldmemb) +
-      cls_prior_term - nitems * log(nfld) +
+      cls_prior_term + fld_prior_term +
       (alpha - 1) * sum(logP)
 
     if (verbose) {
@@ -269,6 +287,7 @@ Biclustering.nominal <- function(U,
       clsmemb <- old_clsmemb
       fldmemb <- old_fldmemb
       log_w <- old_log_w
+      log_v <- old_log_v
       if (!is.finite(test_log_lik)) converge <- FALSE
       break
     }
@@ -290,6 +309,8 @@ Biclustering.nominal <- function(U,
   w <- if (estimate_w) exp(log_w) else rep(1 / ncls, ncls)
   # Estimated class weights are C - 1 parameters of the test
   n_weight_params <- if (estimate_w) ncls - 1 else 0
+  # Estimated field weights are F - 1, on the scale of the items
+  n_field_params <- if (estimate_v) nfld - 1 else 0
 
 
   # output ----------------------------------------------------------
@@ -312,14 +333,16 @@ Biclustering.nominal <- function(U,
   # (Uq * as.vector(Z)) which avoids the replicate() allocation.
   ZU <- Uq * as.vector(tmp$Z)
   vb <- vb_fit_block(ZU, clsmemb, fldmemb, log(BCRM + const), nparam,
-    log_prior = if (estimate_w) log_w else NULL, n_weight_params = n_weight_params
+    log_prior = if (estimate_w) log_w else NULL, n_weight_params = n_weight_params,
+    log_prior_field = if (estimate_v) log_v else NULL, n_field_params = n_field_params
   )
   testell <- vb$elbo
   # Exact ICL from the hard assignments (see R/00_ExactICL.R); every block
   # holds a maxQ-category Dirichlet(alpha), as in the estimation.
   icl_ex <- icl_exact(ZU, clsmemb, fldmemb,
     alpha = alpha, ncat = rep(maxQ, nfld),
-    log_prior_cls = if (estimate_w) log_w else rep(-log(ncls), ncls)
+    log_prior_cls = if (estimate_w) log_w else rep(-log(ncls), ncls),
+    log_prior_fld = if (estimate_v) log_v else NULL
   )
 
   # Null model.
@@ -331,11 +354,12 @@ Biclustering.nominal <- function(U,
   # Fit indices: For nominal data, no meaningful benchmark (saturated) model exists
   # because response patterns are almost always unique with many items and categories.
   # Only information criteria (AIC, BIC, CAIC) are reported.
-  # The estimated class weights count as C - 1 further parameters
+  # The estimated class weights count as C - 1 further parameters, the
+  # estimated field weights as F - 1 on the scale of the items
   k_all <- nparam + n_weight_params
-  AIC <- -2 * testell + 2 * k_all
-  CAIC <- -2 * testell + k_all * (log(nobs) + 1)
-  BIC <- -2 * testell + k_all * log(nobs)
+  AIC <- -2 * testell + 2 * (k_all + n_field_params)
+  CAIC <- -2 * testell + k_all * (log(nobs) + 1) + n_field_params * (log(nitems) + 1)
+  BIC <- -2 * testell + k_all * log(nobs) + n_field_params * log(nitems)
 
   FitIndices <- structure(
     list(
@@ -386,6 +410,8 @@ Biclustering.nominal <- function(U,
     ClassWeight = w,
     # log class weights, read by predict() (see pred_ll_bicl_poly)
     LogPrior = log(w),
+    mixing_field = mixing_field,
+    FieldWeight = if (estimate_v) exp(log_v) else rep(1 / nfld, nfld),
     FieldEstimated = fld,
     ClassEstimated = cls,
     Students = StudentRank,

@@ -34,18 +34,37 @@
 #                     weights w_c of the fitted model (1/C unless they were
 #                     estimated, in which case n_weight = C - 1 counts them)
 #                     and the field weights fixed at 1/F. For a one-mode
-#                     model the field term is absent. Since 2.3.0 the sample
+#                     model the field term is absent. With
+#                     mixing_field = "estimate" (2.4.0) the field term is
+#                     sum_f J_f log v_f, and (F - 1) log J joins the penalty. Since 2.3.0 the sample
 #                     size in the penalty is n for every parameter, as in the
 #                     package's BIC; until 2.2.0 the block parameters of a
 #                     biclustering were penalised with log(nJ) and the mixing
 #                     terms used the empirical proportions.
-#   BIC_elbo          -2 elbo + (nparam + n_weight) log n (2.3.0).
+#   BIC_elbo          -2 elbo + (nparam + n_weight) log n (2.3.0), plus
+#                     (F - 1) log J when the field weights are estimated
+#                     (2.4.0). The field weights are estimated from the J
+#                     items, however many respondents there are, so they are
+#                     charged log J and not log n. This follows the item-side
+#                     term of Keribin et al. (2015), who state the BIC of the
+#                     latent block model as a conjecture.
 #   ICL_exact         Computed separately from the hard assignments, see
 #                     R/00_ExactICL.R.
 #
 # Mixing proportions are fixed at 1/C (and 1/F) in the E-steps of this package,
-# following the reference implementation, unless mixing = "estimate"; elbo,
-# log_lik_marginal and ICL use the same weights.
+# following the reference implementation, unless mixing = "estimate" (classes)
+# or mixing_field = "estimate" (fields); elbo, log_lik_marginal and ICL use the
+# same weights.
+
+#' Mean membership as mixing weights, on the log scale
+#'
+#' Floored so that log(v) stays finite when a field runs empty.
+#' @param M membership matrix (rows = items)
+#' @noRd
+log_mean_membership <- function(M) {
+  v <- pmax(colMeans(M), .Machine$double.eps)
+  return(log(v / sum(v)))
+}
 
 #' Entropy of a row-stochastic membership matrix, summed over rows
 #' @param M matrix whose rows are probability vectors
@@ -85,10 +104,13 @@ hard_membership <- function(M) {
 #' @param nparam number of free parameters counted for the block probabilities
 #' @param log_prior log class weights (length ncls), or NULL for 1/C
 #' @param n_weight_params number of estimated class weights (C - 1, or 0)
+#' @param log_prior_field log field weights (length nfld), or NULL for 1/F
+#' @param n_field_params number of estimated field weights (F - 1, or 0)
 #' @return list(elbo, log_lik_marginal, entropy, ICL, completed_log_lik)
 #' @noRd
 vb_fit_block <- function(ZU, clsmemb, fldmemb, logP, nparam,
-                         log_prior = NULL, n_weight_params = 0) {
+                         log_prior = NULL, n_weight_params = 0,
+                         log_prior_field = NULL, n_field_params = 0) {
   nobs <- dim(ZU)[1]
   nitems <- dim(ZU)[2]
   maxQ <- dim(ZU)[3]
@@ -103,7 +125,8 @@ vb_fit_block <- function(ZU, clsmemb, fldmemb, logP, nparam,
     L_hard <- L_hard + ZU[, , q] %*% fld01 %*% lp
   }
   return(vb_fit_from_loglik(L_soft, L_hard, clsmemb, fldmemb, fld01, nparam, nitems,
-    log_prior = log_prior, n_weight_params = n_weight_params
+    log_prior = log_prior, n_weight_params = n_weight_params,
+    log_prior_field = log_prior_field, n_field_params = n_field_params
   ))
 }
 
@@ -116,7 +139,8 @@ vb_fit_block <- function(ZU, clsmemb, fldmemb, logP, nparam,
 #' @param const clamp added inside the logarithms, as in the EM
 #' @noRd
 vb_fit_block_binary <- function(U, Z, clsmemb, fldmemb, PiFR, nparam, const,
-                                log_prior = NULL, n_weight_params = 0) {
+                                log_prior = NULL, n_weight_params = 0,
+                                log_prior_field = NULL, n_field_params = 0) {
   fld01 <- hard_membership(fldmemb)
   ZU1 <- Z * U
   ZU0 <- Z * (1 - U)
@@ -125,7 +149,8 @@ vb_fit_block_binary <- function(U, Z, clsmemb, fldmemb, PiFR, nparam, const,
   L_soft <- ZU1 %*% fldmemb %*% lp1 + ZU0 %*% fldmemb %*% lp0
   L_hard <- ZU1 %*% fld01 %*% lp1 + ZU0 %*% fld01 %*% lp0
   return(vb_fit_from_loglik(L_soft, L_hard, clsmemb, fldmemb, fld01, nparam, NCOL(U),
-    log_prior = log_prior, n_weight_params = n_weight_params
+    log_prior = log_prior, n_weight_params = n_weight_params,
+    log_prior_field = log_prior_field, n_field_params = n_field_params
   ))
 }
 
@@ -170,28 +195,37 @@ vb_fit_single <- function(L, postDist, nparam, log_prior = NULL, n_weight_params
 #' Shared tail of the two-mode variants
 #' @noRd
 vb_fit_from_loglik <- function(L_soft, L_hard, clsmemb, fldmemb, fld01, nparam, nitems,
-                               log_prior = NULL, n_weight_params = 0) {
+                               log_prior = NULL, n_weight_params = 0,
+                               log_prior_field = NULL, n_field_params = 0) {
   nobs <- nrow(L_soft)
   ncls <- ncol(L_soft)
   nfld <- ncol(fld01)
   # Class prior: uniform 1/C unless the class weights were estimated
-  # (Biclustering mixing = "estimate", 2.3.0). The field prior stays 1/F.
+  # (Biclustering mixing = "estimate", 2.3.0). Field prior: 1/F unless
+  # mixing_field = "estimate" (2.4.0).
   if (is.null(log_prior)) {
     log_prior <- rep(-log(ncls), ncls)
+  }
+  if (is.null(log_prior_field)) {
+    field_soft <- field_hard <- -nitems * log(nfld)
+  } else {
+    field_soft <- sum(colSums(fldmemb) * log_prior_field)
+    field_hard <- sum(colSums(fld01) * log_prior_field)
   }
   H_class <- membership_entropy(clsmemb)
   H_field <- membership_entropy(fldmemb)
   elbo <- sum(clsmemb * L_soft) + H_class + H_field +
-    sum(sweep(clsmemb, 2, log_prior, "*")) - nitems * log(nfld)
+    sum(sweep(clsmemb, 2, log_prior, "*")) + field_soft
   marginal <- sum_row_logsumexp(sweep(L_hard, 2, log_prior, "+"))
   cls01 <- hard_membership(clsmemb)
   completed <- sum(cls01 * L_hard)
-  # Class weights of the model (1/C or estimated), field weights fixed at
-  # 1/F; every parameter is penalised with log n (2.3.0, see the header).
-  icl <- -2 * (completed + sum(colSums(cls01) * log_prior) - nitems * log(nfld)) +
-    (nparam + n_weight_params) * log(nobs)
+  # Weights of the model (1/C and 1/F, or estimated). Every parameter is
+  # penalised with log n, the estimated field weights with log J (see the
+  # header).
+  penalty <- (nparam + n_weight_params) * log(nobs) + n_field_params * log(nitems)
+  icl <- -2 * (completed + sum(colSums(cls01) * log_prior) + field_hard) + penalty
   # BIC on the ELBO (2.3.0), same penalty.
-  bic_elbo <- -2 * elbo + (nparam + n_weight_params) * log(nobs)
+  bic_elbo <- -2 * elbo + penalty
   return(list(
     elbo = elbo,
     log_lik_marginal = marginal,

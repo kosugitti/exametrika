@@ -23,7 +23,8 @@
 #   assignment  The class term is sum_c n_c log w_c with the mixing weights of
 #               the fitted model: -n log C when they are fixed at 1/C and the
 #               estimated weights with mixing = "estimate". The field term is
-#               -J log F (always fixed at 1/F).
+#               -J log F, or sum_f J_f log v_f with the estimated weights of
+#               mixing_field = "estimate" (2.4.0).
 #   order       For an order-restricted (isotonic) model the prior on the
 #               ranks of one field (or item) is the Dirichlet restricted to
 #               the region R where the upper-cumulative probabilities are
@@ -425,6 +426,8 @@ with_private_seed <- function(seed, expr) {
 #' @param ncat number of categories of each block row: length J for a
 #'   one-mode model, length F (all maxQ) for a biclustering.
 #' @param log_prior_cls length-C log mixing weights of the classes.
+#' @param log_prior_fld length-F log mixing weights of the fields, or NULL for
+#'   1/F.
 #' @param ordered TRUE for an order-restricted (isotonic) model: the order
 #'   correction is applied to every field (or item).
 #' @param M Monte Carlo draws for the posterior order probability: particles
@@ -442,7 +445,7 @@ with_private_seed <- function(seed, expr) {
 #' @noRd
 icl_exact <- function(ZU, clsmemb, fldmemb = NULL, alpha = 1, ncat,
                       log_prior_cls, ordered = FALSE, M = 10000, batches = 20,
-                      seed = 1) {
+                      seed = 1, log_prior_fld = NULL) {
   cls01 <- hard_membership(clsmemb)
   fld01 <- if (is.null(fldmemb)) NULL else hard_membership(fldmemb)
   counts <- icl_exact_counts(ZU, cls01, fld01)
@@ -452,7 +455,11 @@ icl_exact <- function(ZU, clsmemb, fldmemb = NULL, alpha = 1, ncat,
   log_p_blocks <- log_dirmult_blocks(counts, alpha, ncat)
   log_p_assign <- sum(colSums(cls01) * log_prior_cls)
   if (!is.null(fld01)) {
-    log_p_assign <- log_p_assign - nitems * log(ncol(fld01))
+    log_p_assign <- if (is.null(log_prior_fld)) {
+      log_p_assign - nitems * log(ncol(fld01))
+    } else {
+      log_p_assign + sum(colSums(fld01) * log_prior_fld)
+    }
   }
 
   log_post <- 0

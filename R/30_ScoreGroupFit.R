@@ -4,27 +4,30 @@
 # by total score (at most J + 1 groups) and gives every item a free correct
 # response rate in each group. On ordinal data the total score takes too many
 # values, and grouping by response pattern, as TestFitIndices does, puts almost
-# every respondent in a group of one. Here the range of the total score is cut
-# into J + 1 groups instead, which is the binary benchmark itself when the
-# items are binary and complete.
+# every respondent in a group of one. Here every response is first turned into
+# the share k/Q of its item (category k of Q), and the sum of the shares, which
+# runs up to J, is cut at 0, 1, ..., J.
 
 #' Assign respondents to J + 1 groups by their total score
 #'
-#' The score is taken as the proportion p of the points a respondent could have
-#' earned on the items answered, and cut at p = 0, (0, 1/J], ..., ((J-1)/J, 1].
-#' With complete binary data this is the number-right score.
+#' Category k of an item with Q categories scores k/Q, so that items with
+#' different numbers of categories weigh the same. The lowest category is an
+#' ordered response like the others and scores 1/Q, not 0. The groups are
+#' sum <= 0, (0, 1], ..., (J-1, J]; the lowest ones are always empty, since the
+#' sum is at least sum(1/Q). With missing responses the sum is J times the
+#' mean share of the items answered.
 #' @param Q response matrix coded from 1 (entries with Z == 0 are ignored)
 #' @param Z 1 = observed, 0 = missing
 #' @return integer vector of group numbers from 0 to J
 #' @noRd
 score_group_id <- function(Q, Z) {
-  nitems <- ncol(Q)
-  pts <- (Q - 1) * Z
-  top <- apply(pts, 2, max)
-  possible <- as.vector(Z %*% top)
-  p <- ifelse(possible > 0, rowSums(pts) / possible, 0)
-  # round() keeps 3/10 * 10 from being pushed up to group 4
-  return(as.integer(ceiling(round(nitems * p, 8))))
+  codes <- Q * Z
+  n_cat <- pmax(apply(codes, 2, max), 1)
+  share <- sweep(codes, 2, n_cat, "/")
+  answered <- rowSums(Z)
+  total <- ifelse(answered > 0, ncol(Q) * rowSums(share) / answered, 0)
+  # round() keeps a sum of exactly 3 from being pushed up to group 4
+  return(as.integer(ceiling(round(total, 8))))
 }
 
 #' Number of free category probabilities of one group: sum over items of

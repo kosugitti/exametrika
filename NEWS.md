@@ -41,24 +41,28 @@ when started elsewhere.
   * the EM cycle itself. Its row-wise softmax now goes through the matrix
     `row_softmax()`, which gives bit-identical results and is faster.
 
-## Bug fix: order-restricted fits of ordinal data (BIC and order violations)
+## Bug fix: ordinal isotonic fits could break their order restriction
 
-**AIC, BIC, `BIC_elbo` and the other indices of the isotonic ordinal
-Ranklustering and the isotonic ordinal `LRA()` change, and the number of ranks
-or fields they select can change with them.** Binary data and the GTM and SOM
-methods are not affected.
+**The isotonic estimator of ordinal data, the default of
+`Biclustering(method = "R")` and `LRA()`, could return ranks that violate the
+stochastic order it is meant to impose, without a warning. Its number of
+parameters was also too large, so AIC, BIC, `BIC_elbo` and the other indices
+change, and the number of ranks or fields they select can change with them.**
+Estimates and fit indices can therefore differ from 2.3.1. Binary data, and
+the GTM and SOM methods, are not affected.
 
-* The number of free parameters was too large. Ranks pooled by the order
-  restriction should count as one, but the pooled values agreed only to about
-  1e-6 while they were compared at ten decimals, so many blocks were counted
-  several times. An isotonic `LRA(J5S1000, nrank = 10)` was charged 116
-  boundary parameters instead of 64. Pooling is now read from the active
-  constraints, and pooled ranks share the same value to the last bit.
-* The restriction could be breached without notice. When some categories had
-  almost no responses, the dual coordinate ascent could stop away from the
-  optimum. It is replaced by an interior point method, which reaches the
+* Order violations. When some categories had almost no responses, as in items
+  that most respondents answer with the lowest category, the dual coordinate
+  ascent could stop away from the optimum, where P(X >= b) falls from one rank
+  to the next. It is replaced by an interior point method, which reaches the
   optimum on such tables. A fit whose last M-step does not converge now gives
   a warning.
+* Number of parameters. Ranks pooled by the order restriction should count as
+  one, but the pooled values agreed only to about 1e-6 while they were
+  compared at ten decimals, so many blocks were counted several times. An
+  isotonic `LRA(J5S1000, nrank = 10)` was charged 116 boundary parameters
+  instead of 64. Pooling is now read from the active constraints, and pooled
+  ranks share the same value to the last bit.
 * The estimates themselves barely move on data that follow the order. On data
   that contradict it, they can change noticeably, and the ELBO can be lower
   than before because the earlier fit was outside the restriction.
@@ -69,9 +73,10 @@ methods are not affected.
 Ordinal `Biclustering()` and `Biclustering_IRM()` return
 `TestFitIndicesScore`, and `print()` shows it. Following a suggestion by
 Kojiro Shojima, it carries the benchmark model of binary data over to ordinal
-data: the range of the total score is cut into J + 1 groups for J items, and
-every item has free category probabilities in each group. On complete binary
-data this is the binary benchmark itself.
+data. Category k of an item with Q categories scores k/Q, the sum of these
+scores is cut into J + 1 groups for J items (up to 0, up to 1, ..., up to J),
+and every item has free category probabilities in each group. Items with
+different numbers of categories weigh the same.
 
 * The model enters with its expected log-likelihood given the memberships, as
   in the binary `Biclustering()`. With the ELBO, CFI stayed near .75 for the

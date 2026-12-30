@@ -276,10 +276,15 @@ build_conf_mat <- function(conf, nitems) {
 #' \strong{Fit against total-score groups (ordinal data).} For binary data the
 #' benchmark model groups the respondents by total score, at most J + 1 groups
 #' for J items, and gives every item a free response rate in each group.
-#' \code{TestFitIndicesScore} does the same for ordinal data: the total score,
-#' as a proportion of the points available on the items answered, is cut into
-#' J + 1 groups (0, up to 1/J, up to 2/J, ..., up to 1), and every item has free
-#' category probabilities in each group. As for binary data, the model enters
+#' \code{TestFitIndicesScore} carries this over to ordinal data. Category k of
+#' an item with Q categories scores k/Q, so that items with different numbers of
+#' categories weigh the same (with five categories, 0.2, 0.4, ..., 1). The sum
+#' of these scores is cut into J + 1 groups (up to 0, up to 1, ..., up to J), and
+#' every item has free category probabilities in each group. The lowest category
+#' scores 1/Q rather than 0, so the lowest groups are always empty; empty groups
+#' are not counted (\code{n_group}). Q is the highest category observed on the
+#' item. With missing responses the sum is J times the mean score of the items
+#' answered. As for binary data, the model enters
 #' with its expected log-likelihood given the memberships, not with the ELBO,
 #' because the benchmark is told the group of every respondent. The indices
 #' describe how well one model fits. They keep rising as classes and fields are

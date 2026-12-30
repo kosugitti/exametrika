@@ -64,6 +64,41 @@ methods are not affected.
   than before because the earlier fit was outside the restriction.
 * `equate()` and `ICL_exact` use the same solver.
 
+## New: fit of ordinal biclustering against total-score groups
+
+Ordinal `Biclustering()` and `Biclustering_IRM()` return
+`TestFitIndicesScore`, and `print()` shows it. It carries the benchmark model
+of binary data over to ordinal data: the
+range of the total score is cut into J + 1 groups for J items, and every item
+has free category probabilities in each group. On complete binary data this is
+the binary benchmark itself.
+
+* The model enters with its expected log-likelihood given the memberships, as
+  in the binary `Biclustering()`. With the ELBO, CFI stayed near .75 for the
+  true model in data simulated after a 20-item scale, against 1.00 without it.
+* It holds NFI, RFI, IFI, TLI, CFI and RMSEA, the number of groups and the
+  smallest group. AIC and BIC are left out on purpose: these indices describe
+  the fit of one model and keep rising with more classes and fields. Use
+  `BIC_elbo` or `ICL` to choose the numbers.
+* With few items, or classes that lie close together, CFI stays below 1 even
+  for the true model, on binary data (`TestFitIndices`) as well. The usual
+  cutoffs do not apply; compare models fitted to the same data.
+* `log_lik`, `elbo`, `BIC_elbo` and `ICL` are unchanged.
+
+## Bug fix: degrees of freedom of the ordinal biclustering benchmark
+
+**`TestFitIndices` of ordinal `Biclustering()` and `Biclustering_IRM()`
+changes.** The benchmark and null models were charged one parameter per item
+and group, while the analysis model was charged (categories - 1) per block.
+All of them now count the free category probabilities.
+
+* AIC, CAIC and BIC shift by the same amount for every model of the same data,
+  so the model they select does not change.
+* The benchmark has one group per response pattern. When its degrees of
+  freedom exceed the chi-square of the null model, it is no yardstick: CFI and
+  RMSEA would both be 0 whatever the model. NFI, RFI, IFI, TLI, CFI and RMSEA
+  are then `NA`, as for nominal data; use `TestFitIndicesScore` or `add_M2()`.
+
 ## Reference matrices: binary keeps `FRP`, polytomous returns `BCRM` and `BBRM`
 
 The estimated probabilities of a biclustering are a reference matrix; a row of

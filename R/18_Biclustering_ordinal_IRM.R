@@ -45,6 +45,8 @@
 #'  \item{ClassEstimated}{Estimated class assignment for each student.}
 #'  \item{Students}{Rank Membership Profile matrix with estimated class.}
 #'  \item{TestFitIndices}{Overall fit index for the test.}
+#'  \item{TestFitIndicesScore}{Fit indices against total-score groups, see
+#'    \code{\link{Biclustering}}. Since 2.4.0.}
 #'  \item{log_lik}{Evidence lower bound of the model (equal to \code{elbo}).}
 #'  \item{elbo}{Evidence lower bound of the observed-data log-likelihood under the
 #'    posterior memberships the EM produced. Exact (equal to the observed-data
@@ -404,13 +406,15 @@ Biclustering_IRM.ordinal <- function(U,
   for (q in 1:maxQ) {
     ell_B <- ell_B + sum(t(tmp$Z * Uq[, , q]) %*% benchmemb * log(BenchFRQ[, , q] + const))
   }
-  bench_nparam <- nitems * fullG
+  # (categories - 1) free probabilities per item and group (2.4.0)
+  n_free <- n_free_categories(tmp$Q, tmp$Z)
+  bench_nparam <- n_free * fullG
 
   # Null model
   Zrep <- replicate(maxQ, tmp$Z)
   NullFRQ <- apply(Zrep * Uq, c(2, 3), sum) / apply(tmp$Z, 2, sum)
   ell_N <- sum(apply(Zrep * Uq, c(2, 3), sum) * log(NullFRQ + const))
-  null_nparam <- nitems
+  null_nparam <- n_free
 
   df_B <- bench_nparam - null_nparam
   chi_B <- 2 * (ell_B - ell_N)
@@ -428,6 +432,8 @@ Biclustering_IRM.ordinal <- function(U,
     ), calcFitIndices(chi_A, chi_B, df_A, df_B, nobs)),
     class = c("exametrika", "ModelFit")
   )
+  FitIndices <- blank_unusable_fit(FitIndices)
+  ScoreFit <- score_group_fit(tmp$Q, tmp$Z, vb$expected_log_lik, nparam)
 
   # Return ------------------------------------------------------------------
   msg <- "Rank"
@@ -472,6 +478,7 @@ Biclustering_IRM.ordinal <- function(U,
     Students = StudentRank,
     BFRP = list(Weighted = BFRP1, Observed = BFRP2),
     TestFitIndices = FitIndices,
+    TestFitIndicesScore = ScoreFit,
     log_lik = testell, # the evidence lower bound; identical to elbo
     elbo = vb$elbo,
     log_lik_marginal = vb$log_lik_marginal,

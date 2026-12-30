@@ -297,7 +297,13 @@ and \code{Observed} (mean observed score of the members).}
 \item{quasiFRP}{Rated data only. The correct response rate of each item in
 each class/rank (nitems x ncls).}
 \item{TestFitIndices}{Model fit indices for evaluating the quality of the clustering solution.
-For rated data this is the binary (correct/incorrect) layer.}
+For rated data this is the binary (correct/incorrect) layer. For ordinal
+data the benchmark has one group per response pattern; when almost every
+pattern is unique it is no yardstick, and NFI to RMSEA are \code{NA}.
+AIC, BIC and CAIC still compare models on the same data.}
+\item{TestFitIndicesScore}{Ordinal data only. Fit indices against a benchmark
+that groups the respondents by total score, as for binary data; see the
+section on total-score groups in Details. Since 2.4.0.}
 \item{TestFitIndices_nominal}{Rated data only. The fit indices of the nominal
 layer (AIC/BIC/CAIC only). The variational quantities of that layer are
 returned as \code{log_lik_nominal}, \code{elbo_nominal},
@@ -379,6 +385,24 @@ expected score of each field along the classes/ranks and
 \code{plot(type = "FCRP")} the category probabilities. \code{FRP} is
 returned for polytomous data only for compatibility (the same array as
 \code{BCRM}).
+
+\strong{Fit against total-score groups (ordinal data).} For binary data the
+benchmark model groups the respondents by total score, at most J + 1 groups
+for J items, and gives every item a free response rate in each group.
+\code{TestFitIndicesScore} does the same for ordinal data: the total score,
+as a proportion of the points available on the items answered, is cut into
+J + 1 groups (0, up to 1/J, up to 2/J, ..., up to 1), and every item has free
+category probabilities in each group. As for binary data, the model enters
+with its expected log-likelihood given the memberships, not with the ELBO,
+because the benchmark is told the group of every respondent. The indices
+describe how well one model fits. They keep rising as classes and fields are
+added, so they must not be used to choose their numbers; use
+\code{BIC_elbo} or \code{ICL} for that. Nor do the usual cutoffs apply: with
+few items, or classes that lie close together, CFI stays below 1 even for
+the true model (about .70 to .86 with 6 items and .85 to .94 with 20 in
+simulated four-category data; lower still for binary data and its
+\code{TestFitIndices}). Compare models fitted to the same data.
+\code{\link{add_M2}} gives a fit that needs no benchmark.
 
 The confirmatory option allows for pre-specified field assignments, which is useful
 when there is prior knowledge about item groupings or for testing hypothesized structures.

@@ -264,6 +264,9 @@ print_ordinal_biclustering_case <- function(x, digits, fit_indices = "both") {
   y <- t(as.data.frame(y))
   colnames(y) <- "value"
   print(round(y, digits))
+  if (!is.null(x$TestFitIndicesScore) && fit_indices %in% c("both", "pattern")) {
+    print_score_group_block(x$TestFitIndicesScore, digits)
+  }
   print_variational_block(x, digits)
   if (x$WOACflg) {
     cat("Weakly Ordinal Alignment Condition is Satisfied.\n")

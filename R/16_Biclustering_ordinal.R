@@ -626,14 +626,17 @@ Biclustering.ordinal <- function(U,
   for (q in 1:maxQ) {
     ell_B <- ell_B + sum(t(ZU[, , q]) %*% benchmemb * log(BenchFRQ[, , q] + const))
   }
-  bench_nparam <- nitems * fullG
+  # Every group has (categories - 1) free probabilities per item (2.4.0; up to
+  # 2.3.1 one per item, while the model was charged with all of its own)
+  n_free <- n_free_categories(tmp$Q, tmp$Z)
+  bench_nparam <- n_free * fullG
 
   # Zrep * Uq == ZU elementwise; avoid the replicate() allocation by reusing ZU.
   # colSums(X, dims=1) sums over the 1st dim, replacing apply(X, c(2,3), sum).
   ZU_col_sums <- colSums(ZU, dims = 1)
   NullFRQ <- ZU_col_sums / colSums(tmp$Z)
   ell_N <- sum(ZU_col_sums * log(NullFRQ + const))
-  null_nparam <- nitems
+  null_nparam <- n_free
 
 
   df_B <- bench_nparam - null_nparam
@@ -654,6 +657,8 @@ Biclustering.ordinal <- function(U,
     class = c("exametrika", "ModelFit")
   )
   FitIndices <- charge_test_params(FitIndices, n_weight_params, nobs)
+  FitIndices <- blank_unusable_fit(FitIndices)
+  ScoreFit <- score_group_fit(tmp$Q, tmp$Z, vb$expected_log_lik, nparam)
 
   # output ----------------------------------------------------------
   cls <- max.col(clsmemb, ties.method = "first")
@@ -786,6 +791,7 @@ Biclustering.ordinal <- function(U,
     Students = StudentRank,
     BFRP = list(Weighted = BFRP1, Observed = BFRP2),
     TestFitIndices = FitIndices,
+    TestFitIndicesScore = ScoreFit,
     log_lik = testell, # the evidence lower bound; identical to elbo
     elbo = vb$elbo,
     log_lik_marginal = vb$log_lik_marginal,

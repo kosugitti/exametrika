@@ -237,6 +237,8 @@ lower bound (smaller is better). Since 2.3.0.}
 \item{ClassEstimated}{Estimated class assignment for each student.}
 \item{Students}{Rank Membership Profile matrix with estimated class.}
 \item{TestFitIndices}{Overall fit index for the test.}
+\item{TestFitIndicesScore}{Fit indices against total-score groups, see
+\code{\link{Biclustering}}. Since 2.4.0.}
 \item{log_lik}{Evidence lower bound of the model (equal to \code{elbo}).}
 \item{elbo}{Evidence lower bound of the observed-data log-likelihood under the
 posterior memberships the EM produced. Exact (equal to the observed-data

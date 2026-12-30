@@ -73,9 +73,13 @@ test_that("ordinal Biclustering fit indices", {
   # ordinal Biclustering). Values changed in 2.2.0 when the reported
   # log-likelihood became the evidence lower bound (see NEWS); the EM is also
   # monitored on that quantity, so the stopping point moved slightly.
-  expect_equal(result_ord$TestFitIndices$RMSEA, 0.0545661, tolerance = 1e-3)
-  expect_equal(result_ord$TestFitIndices$AIC, 8460.093, tolerance = 1e-4)
-  expect_equal(result_ord$TestFitIndices$BIC, -64943.395, tolerance = 1e-4)
+  # The benchmark counts (categories - 1) parameters per item and group since
+  # 2.4.0: 500 patterns x 35 items x 3 more than before, 2 and log(500) each.
+  expect_equal(result_ord$TestFitIndices$AIC, 8460.093 - 2 * 52500, tolerance = 1e-4)
+  expect_equal(result_ord$TestFitIndices$BIC, -64943.395 - log(500) * 52500, tolerance = 1e-4)
+  # One group per response pattern is no yardstick here
+  expect_true(is.na(result_ord$TestFitIndices$RMSEA))
+  expect_true(is.na(result_ord$TestFitIndices$CFI))
   expect_equal(result_ord$log_lik, result_ord$elbo)
 })
 

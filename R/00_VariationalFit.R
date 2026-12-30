@@ -198,7 +198,9 @@ vb_fit_from_loglik <- function(L_soft, L_hard, clsmemb, fldmemb, fld01, nparam, 
     entropy = c(class = H_class, field = H_field),
     ICL = icl,
     BIC_elbo = bic_elbo,
-    completed_log_lik = completed
+    completed_log_lik = completed,
+    # given the memberships; the binary Biclustering() reports this as log_lik
+    expected_log_lik = sum(clsmemb * L_soft)
   ))
 }
 

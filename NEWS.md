@@ -67,11 +67,11 @@ methods are not affected.
 ## New: fit of ordinal biclustering against total-score groups
 
 Ordinal `Biclustering()` and `Biclustering_IRM()` return
-`TestFitIndicesScore`, and `print()` shows it. It carries the benchmark model
-of binary data over to ordinal data: the
-range of the total score is cut into J + 1 groups for J items, and every item
-has free category probabilities in each group. On complete binary data this is
-the binary benchmark itself.
+`TestFitIndicesScore`, and `print()` shows it. Following a suggestion by
+Kojiro Shojima, it carries the benchmark model of binary data over to ordinal
+data: the range of the total score is cut into J + 1 groups for J items, and
+every item has free category probabilities in each group. On complete binary
+data this is the binary benchmark itself.
 
 * The model enters with its expected log-likelihood given the memberships, as
   in the binary `Biclustering()`. With the ELBO, CFI stayed near .75 for the

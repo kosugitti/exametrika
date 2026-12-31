@@ -82,7 +82,7 @@ examinees to these ranks based on their response patterns.</p>
 <span>  beta1 <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  beta2 <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  conf <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  mixing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"equal"</span>, <span class="st">"estimate"</span><span class="op">)</span>,</span>
+<span>  mixing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"equal"</span>, <span class="st">"class"</span>, <span class="st">"rank"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -195,10 +195,11 @@ Default is NULL (fully exploratory).</p></dd>
 <dd><p>Binary data with the isotonic or GTM method only. How the
 rank weights (mixing proportions) are treated. <code>"equal"</code> (default)
 fixes every rank at \(1/R\), the model of Shojima (2022).
-<code>"estimate"</code> updates the weights in the M-step as the mean posterior
+<code>"rank"</code> (or <code>"class"</code>, the same thing) updates the weights in the M-step as the mean posterior
 membership, adds \(R - 1\) parameters to the test fit indices, and
 returns them in <code>RankWeight</code>. See <code><a href="LCA.html">LCA</a></code> for when this
-matters.</p></dd>
+matters. The value <code>"estimate"</code> of 2.3.0 means <code>"rank"</code>; it is
+deprecated and will be removed in 3.0.0.</p></dd>
 
 
 <dt id="arg-trapezoidal">trapezoidal<a class="anchor" aria-label="anchor" href="#arg-trapezoidal"></a></dt>
@@ -257,7 +258,7 @@ to completion, so this is TRUE unless BIC.check early stopping failed to trigger
 
 <dt>mixing, RankWeight</dt>
 <dd><p>Binary data only. <code>"equal"</code> or
-<code>"estimate"</code>, and the rank weights used in the fit (\(1/R\) each,
+<code>"rank"</code>, and the rank weights used in the fit (\(1/R\) each,
 or the estimated mixing proportions).</p></dd>
 
 <dt>TRP</dt>

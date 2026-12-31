@@ -32,8 +32,7 @@ Biclustering(
   init = c("auto", "quantile", "ward", "dual", "legacy"),
   nstart = 10,
   seed = 1,
-  mixing = c("equal", "estimate"),
-  mixing_field = c("equal", "estimate"),
+  mixing = c("equal", "class", "rank", "field", "both"),
   ...
 )
 
@@ -49,8 +48,7 @@ Biclustering(
   maxiter = 1000,
   verbose = FALSE,
   alpha = 1,
-  mixing = c("equal", "estimate"),
-  mixing_field = c("equal", "estimate"),
+  mixing = c("equal", "class", "rank", "field", "both"),
   ...
 )
 
@@ -70,8 +68,7 @@ Biclustering(
   init = c("auto", "quantile", "ward", "legacy"),
   nstart = 10,
   seed = 1,
-  mixing = c("equal", "estimate"),
-  mixing_field = c("equal", "estimate"),
+  mixing = c("equal", "class", "rank", "field", "both"),
   ...
 )
 
@@ -86,8 +83,7 @@ Biclustering(
   maxiter = 1000,
   verbose = FALSE,
   alpha = 1,
-  mixing = c("equal", "estimate"),
-  mixing_field = c("equal", "estimate"),
+  mixing = c("equal", "class", "rank", "field", "both"),
   ...
 )
 ```
@@ -263,35 +259,43 @@ Biclustering(
 
 - mixing:
 
-  How the class (rank) weights are treated, for binary, ordinal, nominal
-  and rated data (the polytomous fits since 2.3.0). `"equal"` (default)
-  fixes every class at \\1/C\\, the model of Shojima (2022).
-  `"estimate"` updates the weights in the M-step as the mean class
-  membership, adds \\C - 1\\ parameters to the test fit indices, and
-  returns them in `ClassWeight`. The field weights have their own
-  argument, `mixing_field`. See
-  [`LCA`](https://kosugitti.github.io/exametrika/reference/LCA.md) for
-  when this matters.
+  Which mixing weights are estimated from the data. The weights not
+  named are fixed at equal shares, the model of Shojima (2022).
+
+  `"equal"`
+
+  :   (default) none: every class at \\1/C\\ and every field at \\1/F\\.
+
+  `"class"`, `"rank"`
+
+  :   the shares of the respondents in the classes or ranks. The two
+      names mean the same; the fit reports the one that suits `method`.
+
+  `"field"`
+
+  :   the shares of the items in the fields (since 2.4.0).
+
+  `"both"`
+
+  :   classes or ranks, and fields (since 2.4.0).
+
+  An estimated weight is the mean membership of its class or field, and
+  is returned in `ClassWeight` or `FieldWeight`. It matters when the
+  classes, or the fields, are likely to differ much in size; see
+  [`LCA`](https://kosugitti.github.io/exametrika/reference/LCA.md). The
+  \\C - 1\\ class weights are penalised with \\\log n\\ like every other
+  parameter. The \\F - 1\\ field weights are estimated from the \\J\\
+  items however many respondents there are, so BIC, CAIC, `BIC_elbo` and
+  `ICL` charge them \\\log J\\. A field that runs empty keeps a weight
+  near zero and rarely fills again;
+  [`GridSearch()`](https://kosugitti.github.io/exametrika/reference/GridSearch.md)
+  sets such solutions aside. With `conf` or `conf_class` the weights are
+  the given shares.
   [`M2()`](https://kosugitti.github.io/exametrika/reference/M2.md)
-  counts the estimated weights as parameters.
-
-- mixing_field:
-
-  How the field weights are treated, for every response type. `"equal"`
-  (default) fixes every field at \\1/F\\, the model of Shojima (2022).
-  `"estimate"` updates them as the mean field membership and returns
-  them in `FieldWeight`; it can be combined freely with `mixing`. It
-  matters when the fields are likely to hold very different numbers of
-  items. The \\F - 1\\ weights are parameters, but they are estimated
-  from the \\J\\ items however many respondents there are, so BIC, CAIC,
-  `BIC_elbo` and `ICL` charge them \\\log J\\ each and every other
-  parameter \\\log n\\. A field that runs empty keeps a weight near zero
-  and rarely fills again; compare fits with
-  [`GridSearch()`](https://kosugitti.github.io/exametrika/reference/GridSearch.md),
-  which sets such solutions aside. With `conf` the weights are the given
-  shares of the items.
-  [`M2()`](https://kosugitti.github.io/exametrika/reference/M2.md) takes
-  the field partition as given and does not count the field weights.
+  counts the class weights as parameters, but takes the field partition
+  as given and does not count the field weights. The value `"estimate"`
+  of 2.3.0 means `"class"` or `"rank"`; it is deprecated and will be
+  removed in 3.0.0.
 
 - alpha:
 
@@ -472,16 +476,13 @@ An object of class "exametrika" and "Biclustering" containing:
 
 - mixing:
 
-  `"equal"` or `"estimate"`.
+  Which weights were estimated: `"equal"` (none), `"class"` or `"rank"`,
+  `"field"`, or `"both"`.
 
 - ClassWeight:
 
   The class weights used in the fit: \\1/C\\ each, or the estimated
   mixing proportions.
-
-- mixing_field:
-
-  `"equal"` or `"estimate"`. Since 2.4.0.
 
 - FieldWeight:
 

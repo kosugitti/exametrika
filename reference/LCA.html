@@ -63,7 +63,7 @@ and estimates both the class characteristics and individual membership probabili
 <span>  beta1 <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  beta2 <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  conf <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  mixing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"equal"</span>, <span class="st">"estimate"</span><span class="op">)</span>,</span>
+<span>  mixing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"equal"</span>, <span class="st">"class"</span>, <span class="st">"rank"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -152,12 +152,14 @@ Default is NULL (fully exploratory).</p></dd>
 <dd><p>Binary data only. How the class weights (mixing proportions)
 are treated. <code>"equal"</code> (default) fixes every class at \(1/C\),
 which is the model of Shojima (2022) and reproduces earlier versions.
-<code>"estimate"</code> updates the weights in the M-step as the mean posterior
+<code>"class"</code> (or <code>"rank"</code>, the same thing) updates the weights in the M-step as the mean posterior
 membership, adds \(C - 1\) parameters to the test fit indices, and
 returns them in <code>ClassWeight</code>. Use it when one response pattern
 dominates the data: with equal weights the only way the model can give
 one profile most of the sample is to spend several classes on it, which
-shows up as duplicate columns of <code>IRP</code> and zeros in <code>LCD</code>.</p></dd>
+shows up as duplicate columns of <code>IRP</code> and zeros in <code>LCD</code>.
+The value <code>"estimate"</code> of 2.3.0 means <code>"class"</code>; it is
+deprecated and will be removed in 3.0.0.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
@@ -215,7 +217,7 @@ for each item, the probability of each category in each class.</p></dd>
 <dd><p>Rated data only. The correct answer (key) of each item.</p></dd>
 
 <dt>mixing</dt>
-<dd><p>Binary data only. <code>"equal"</code> or <code>"estimate"</code>.</p></dd>
+<dd><p>Binary data only. <code>"equal"</code> or <code>"class"</code>.</p></dd>
 
 <dt>ClassWeight</dt>
 <dd><p>Binary data only. The class weights used in the fit:

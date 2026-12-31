@@ -70,7 +70,7 @@ GridSearch(
 - ...:
 
   Additional arguments passed to the analysis function, for example
-  `mixing = "estimate"` for
+  `mixing = "class"` for
   [`LCA`](https://kosugitti.github.io/exametrika/reference/LCA.md) and
   [`LRA`](https://kosugitti.github.io/exametrika/reference/LRA.md)
 
@@ -192,7 +192,7 @@ plot(result)
 # weights instead of fixing them at 1/C (see ?LCA), and select on the BIC
 # of the observed-data log-likelihood
 result <- GridSearch(J35S515,
-  max_ncls = 8, fun = "LCA", mixing = "estimate",
+  max_ncls = 8, fun = "LCA", mixing = "class",
   index = "BIC_elbo"
 )
 } # }

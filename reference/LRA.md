@@ -37,7 +37,7 @@ LRA(
   beta1 = 1,
   beta2 = 1,
   conf = NULL,
-  mixing = c("equal", "estimate"),
+  mixing = c("equal", "class", "rank"),
   ...
 )
 
@@ -158,11 +158,13 @@ LRA(
 
   Binary data with the isotonic or GTM method only. How the rank weights
   (mixing proportions) are treated. `"equal"` (default) fixes every rank
-  at \\1/R\\, the model of Shojima (2022). `"estimate"` updates the
-  weights in the M-step as the mean posterior membership, adds \\R - 1\\
-  parameters to the test fit indices, and returns them in `RankWeight`.
-  See [`LCA`](https://kosugitti.github.io/exametrika/reference/LCA.md)
-  for when this matters.
+  at \\1/R\\, the model of Shojima (2022). `"rank"` (or `"class"`, the
+  same thing) updates the weights in the M-step as the mean posterior
+  membership, adds \\R - 1\\ parameters to the test fit indices, and
+  returns them in `RankWeight`. See
+  [`LCA`](https://kosugitti.github.io/exametrika/reference/LCA.md) for
+  when this matters. The value `"estimate"` of 2.3.0 means `"rank"`; it
+  is deprecated and will be removed in 3.0.0.
 
 - trapezoidal:
 
@@ -231,8 +233,8 @@ A list of class "exametrika" and the specific subclass (e.g., "LRA",
 
 - mixing, RankWeight:
 
-  Binary data only. `"equal"` or `"estimate"`, and the rank weights used
-  in the fit (\\1/R\\ each, or the estimated mixing proportions).
+  Binary data only. `"equal"` or `"rank"`, and the rank weights used in
+  the fit (\\1/R\\ each, or the estimated mixing proportions).
 
 - TRP:
 

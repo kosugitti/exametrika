@@ -26,7 +26,7 @@ LCA(
   beta1 = 1,
   beta2 = 1,
   conf = NULL,
-  mixing = c("equal", "estimate"),
+  mixing = c("equal", "class", "rank"),
   ...
 )
 
@@ -118,13 +118,15 @@ LCA(
 
   Binary data only. How the class weights (mixing proportions) are
   treated. `"equal"` (default) fixes every class at \\1/C\\, which is
-  the model of Shojima (2022) and reproduces earlier versions.
-  `"estimate"` updates the weights in the M-step as the mean posterior
-  membership, adds \\C - 1\\ parameters to the test fit indices, and
-  returns them in `ClassWeight`. Use it when one response pattern
-  dominates the data: with equal weights the only way the model can give
-  one profile most of the sample is to spend several classes on it,
-  which shows up as duplicate columns of `IRP` and zeros in `LCD`.
+  the model of Shojima (2022) and reproduces earlier versions. `"class"`
+  (or `"rank"`, the same thing) updates the weights in the M-step as the
+  mean posterior membership, adds \\C - 1\\ parameters to the test fit
+  indices, and returns them in `ClassWeight`. Use it when one response
+  pattern dominates the data: with equal weights the only way the model
+  can give one profile most of the sample is to spend several classes on
+  it, which shows up as duplicate columns of `IRP` and zeros in `LCD`.
+  The value `"estimate"` of 2.3.0 means `"class"`; it is deprecated and
+  will be removed in 3.0.0.
 
 - alpha:
 
@@ -201,7 +203,7 @@ An object of class "exametrika" and "LCA" containing:
 
 - mixing:
 
-  Binary data only. `"equal"` or `"estimate"`.
+  Binary data only. `"equal"` or `"class"`.
 
 - ClassWeight:
 

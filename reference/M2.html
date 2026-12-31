@@ -154,7 +154,7 @@ a field partition treated as given, missing data).</p></dd>
 <dd><p>Number of model parameters, <code>ncls * sum(ncat - 1)</code>
 (for a Biclustering, one set per field instead of per item). The class
 proportions are fixed at 1/C and not counted, except for a Biclustering
-fitted with <code>mixing = "estimate"</code>, where the <code>ncls - 1</code> free
+fitted with estimated class weights (<code>mixing</code>), where the <code>ncls - 1</code> free
 weights are added (since 2.3.0).</p></dd>
 
 <dt>rank_delta</dt>
@@ -176,7 +176,7 @@ margin residual to be orthogonal to the Jacobian. That holds for
 hold for filter-based estimation (GTM), which is a regularisation rather than
 a maximum likelihood estimator, nor for order-restricted estimation, whose
 limiting distribution is a mixture of chi-squares rather than a single one.</p>
-<p>A Biclustering fitted with <code>mixing = "estimate"</code> uses the estimated
+<p>A Biclustering with estimated class weights (<code>mixing</code>) uses the estimated
 class weights in the margins and counts them as parameters. Under data
 generated from such a model with unequal weights, the statistic of the
 plain Biclustering (<code>method = "B"</code>) followed its chi-square reference

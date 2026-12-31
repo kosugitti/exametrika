@@ -128,7 +128,7 @@ test_that("GridSearch accepts index = 'BIC_elbo' and the fits carry it", {
   f <- LCA(tmp, ncls = 2)
   expect_equal(unname(res$index_vec["ncls2"]), f$BIC_elbo)
   expect_equal(f$BIC_elbo, -2 * f$elbo + 2 * f$testlength * log(f$nobs))
-  fe <- LCA(tmp, ncls = 2, mixing = "estimate")
+  fe <- LCA(tmp, ncls = 2, mixing = "class")
   expect_equal(fe$BIC_elbo, -2 * fe$elbo + (2 * fe$testlength + 1) * log(fe$nobs))
   gb <- suppressMessages(GridSearch(J35S515, max_ncls = 3, max_nfld = 3, index = "BIC_elbo"))
   b <- Biclustering(J35S515, ncls = 2, nfld = 2)

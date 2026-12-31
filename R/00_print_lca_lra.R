@@ -132,7 +132,7 @@ print_lca_case <- function(x, digits) {
     "Latent Class Distribution",
     "Class Membership Distribution"
   )
-  if (identical(x$mixing, "estimate")) {
+  if (has_class_weights(x)) {
     y <- rbind(y, x$ClassWeight)
     rownames(y)[nrow(y)] <- "Class Weight (estimated)"
   }
@@ -170,7 +170,7 @@ print_lra_case <- function(x, digits) {
     "Latent Rank Distribution",
     "Rank Membership Distribution"
   )
-  if (identical(x$mixing, "estimate")) {
+  if (has_class_weights(x)) {
     y <- rbind(y, x$RankWeight)
     rownames(y)[nrow(y)] <- "Rank Weight (estimated)"
   }

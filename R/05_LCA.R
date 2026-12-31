@@ -23,12 +23,14 @@
 #' @param mixing Binary data only. How the class weights (mixing proportions)
 #'   are treated. \code{"equal"} (default) fixes every class at \eqn{1/C},
 #'   which is the model of Shojima (2022) and reproduces earlier versions.
-#'   \code{"estimate"} updates the weights in the M-step as the mean posterior
+#'   \code{"class"} (or \code{"rank"}, the same thing) updates the weights in the M-step as the mean posterior
 #'   membership, adds \eqn{C - 1} parameters to the test fit indices, and
 #'   returns them in \code{ClassWeight}. Use it when one response pattern
 #'   dominates the data: with equal weights the only way the model can give
 #'   one profile most of the sample is to spend several classes on it, which
 #'   shows up as duplicate columns of \code{IRP} and zeros in \code{LCD}.
+#'   The value \code{"estimate"} of 2.3.0 means \code{"class"}; it is
+#'   deprecated and will be removed in 3.0.0.
 #'
 #' @return
 #' An object of class "exametrika" and "LCA" containing:
@@ -53,7 +55,7 @@
 #'  \item{ICRP}{Nominal and rated data only. Item Category Reference Profile:
 #'    for each item, the probability of each category in each class.}
 #'  \item{CA}{Rated data only. The correct answer (key) of each item.}
-#'  \item{mixing}{Binary data only. \code{"equal"} or \code{"estimate"}.}
+#'  \item{mixing}{Binary data only. \code{"equal"} or \code{"class"}.}
 #'  \item{ClassWeight}{Binary data only. The class weights used in the fit:
 #'    \eqn{1/C} each, or the estimated mixing proportions.}
 #'  \item{ItemFitIndices}{Binary data only. Fit indices for each item. See also
@@ -214,9 +216,9 @@ LCA.default <- function(U, na = NULL, Z = NULL, w = NULL, ...) {
 #' @export
 LCA.binary <- function(U, ncls = 2, na = NULL, Z = NULL, w = NULL, maxiter = 1000,
                        verbose = FALSE, beta1 = 1, beta2 = 1, conf = NULL,
-                       mixing = c("equal", "estimate"), ...) {
+                       mixing = c("equal", "class", "rank"), ...) {
   warn_unused_dots(list(...), "LCA")
-  mixing <- match.arg(mixing)
+  mixing <- resolve_mixing(mixing, model = "LCA")
   # data format
   if (!inherits(U, "exametrika")) {
     tmp <- dataFormat(data = U, na = na, Z = Z, w = w)
@@ -264,7 +266,7 @@ LCA.binary <- function(U, ncls = 2, na = NULL, Z = NULL, w = NULL, maxiter = 100
   ell_A <- item_log_lik(tmp$U, tmp$Z, fit$postDist, fit$classRefMat)
   FitIndices <- ItemFit(tmp$U, tmp$Z, ell_A, ncls)
   # Estimated class weights are C - 1 parameters of the test, not of an item
-  n_weight_params <- if (mixing == "estimate") ncls - 1 else 0
+  n_weight_params <- if (mixing != "equal") ncls - 1 else 0
   FitIndices$test <- charge_test_params(FitIndices$test, n_weight_params, NROW(tmp$U))
   # Observed-data log-likelihood, posterior entropy and ICL (see
   # R/00_VariationalFit.R). For a one-mode model elbo is the exact marginal.

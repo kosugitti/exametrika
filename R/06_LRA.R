@@ -32,7 +32,7 @@
 #'    (\code{"isotonic"}, \code{"GTM"} or \code{"SOM"}).}
 #'  \item{mic}{Logical: whether the monotonic increasing constraint was applied.}
 #'  \item{mixing, RankWeight}{Binary data only. \code{"equal"} or
-#'    \code{"estimate"}, and the rank weights used in the fit (\eqn{1/R} each,
+#'    \code{"rank"}, and the rank weights used in the fit (\eqn{1/R} each,
 #'    or the estimated mixing proportions).}
 #'  \item{TRP}{Test Reference Profile vector showing expected scores at each rank.}
 #'  \item{LRD}{Latent Rank Distribution vector showing the number of examinees at each rank.}
@@ -139,10 +139,11 @@ LRA.default <- function(U, na = NULL, Z = NULL, w = NULL, ...) {
 #' @param mixing Binary data with the isotonic or GTM method only. How the
 #'   rank weights (mixing proportions) are treated. \code{"equal"} (default)
 #'   fixes every rank at \eqn{1/R}, the model of Shojima (2022).
-#'   \code{"estimate"} updates the weights in the M-step as the mean posterior
+#'   \code{"rank"} (or \code{"class"}, the same thing) updates the weights in the M-step as the mean posterior
 #'   membership, adds \eqn{R - 1} parameters to the test fit indices, and
 #'   returns them in \code{RankWeight}. See \code{\link{LCA}} for when this
-#'   matters.
+#'   matters. The value \code{"estimate"} of 2.3.0 means \code{"rank"}; it is
+#'   deprecated and will be removed in 3.0.0.
 #' @param conf Confirmatory IRP matrix (items x nrank) for test equating.
 #'   Same format as the IRP output. Non-NA values are fixed throughout estimation,
 #'   NA values are freely estimated. Fixed values must be in the open interval (0, 1).
@@ -186,9 +187,9 @@ LRA.binary <- function(U,
                        beta1 = 1,
                        beta2 = 1,
                        conf = NULL,
-                       mixing = c("equal", "estimate"), ...) {
+                       mixing = c("equal", "class", "rank"), ...) {
   warn_unused_dots(list(...), "LRA")
-  mixing <- match.arg(mixing)
+  mixing <- resolve_mixing(mixing, model = "LRA")
   tmp <- U
   testlength <- NCOL(tmp$U)
   # samplesize <- NROW(tmp$U)
@@ -209,8 +210,8 @@ LRA.binary <- function(U,
   }
 
   if (method == "SOM") {
-    if (mixing == "estimate") {
-      stop("mixing = \"estimate\" is available for the isotonic and GTM methods only.")
+    if (mixing != "equal") {
+      stop("mixing = \"rank\" is available for the isotonic and GTM methods only.")
     }
     fit <- somclus(tmp$U, tmp$Z, ncls,
       mic = mic, maxiter = maxiter,
@@ -280,7 +281,7 @@ LRA.binary <- function(U,
   }
   FitIndices <- ItemFit(tmp$U, tmp$Z, ell_A, nparam)
   # Estimated rank weights are C - 1 parameters of the test, not of an item
-  n_weight_params <- if (mixing == "estimate") ncls - 1 else 0
+  n_weight_params <- if (mixing != "equal") ncls - 1 else 0
   FitIndices$test <- charge_test_params(FitIndices$test, n_weight_params, nobs)
   # Observed-data log-likelihood, posterior entropy and ICL (see
   # R/00_VariationalFit.R). nparam is per item (scalar or vector); ICL needs

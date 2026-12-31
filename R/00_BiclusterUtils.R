@@ -61,24 +61,28 @@ create_filter_matrix <- function(ncls) {
   return(Fil)
 }
 
-# Mixing weights of Biclustering() ----------------------------------------
+# Mixing weights ----------------------------------------------------------
 
-#' Resolve the `mixing` argument of Biclustering()
+#' Resolve the `mixing` argument of Biclustering(), LCA() and LRA()
 #'
 #' "class" and "rank" name the same side, the respondents; the value returned
-#' is the one that fits the method. "estimate" (2.3.0) meant the same and is
+#' is the one that fits the model. "estimate" (2.3.0) meant the same and is
 #' accepted with a warning until 3.0.0.
 #' @param mixing the argument as given
-#' @param method the method argument ("R"/"Ranklustering" has ranks)
-#' @return "equal", "class", "rank", "field" or "both"
+#' @param method the method argument of Biclustering()
+#'   ("R"/"Ranklustering" has ranks); not used for LCA() and LRA()
+#' @param model name of the calling function
+#' @return "equal", "class" or "rank"; for Biclustering() also "field", "both"
 #' @noRd
-resolve_mixing <- function(mixing, method) {
-  mixing <- match.arg(mixing[1], c("equal", "class", "rank", "field", "both", "estimate"))
-  side <- if (method %in% c("R", "Ranklustering")) "rank" else "class"
+resolve_mixing <- function(mixing, method = NULL, model = "Biclustering") {
+  fields <- if (model == "Biclustering") c("field", "both") else NULL
+  mixing <- match.arg(mixing[1], c("equal", "class", "rank", fields, "estimate"))
+  ranks <- model == "LRA" || any(method %in% c("R", "Ranklustering"))
+  side <- if (ranks) "rank" else "class"
   if (mixing == "estimate") {
     warning(
-      "mixing = \"estimate\" is deprecated in Biclustering() and will be removed ",
-      "in 3.0.0; use mixing = \"", side, "\".",
+      "mixing = \"estimate\" is deprecated in ", model, "() and will be ",
+      "removed in 3.0.0; use mixing = \"", side, "\".",
       call. = FALSE
     )
   }
@@ -86,7 +90,7 @@ resolve_mixing <- function(mixing, method) {
 }
 
 #' Were the class (rank) weights of a fit estimated?
-#' "estimate" is the value of LCA(), LRA() and of Biclustering() in 2.3.x.
+#' "estimate" is the value stored by 2.3.x.
 #' @noRd
 has_class_weights <- function(x) {
   return(isTRUE(x$mixing %in% c("class", "rank", "both", "estimate")))

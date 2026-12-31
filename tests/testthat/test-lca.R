@@ -585,15 +585,15 @@ test_that("the margin baseline does not depend on the model family", {
   expect_equal(a$TestFitIndicesM2$df_null, b$TestFitIndicesM2$df_null)
 })
 
-### mixing = "estimate" (2.3.0)
-test_that("LCA mixing = 'estimate' agrees with poLCA on complete data", {
+### mixing = "class" (2.3.0)
+test_that("LCA mixing = 'class' agrees with poLCA on complete data", {
   # Reference made by develop/mixing_reference_poLCA.R (poLCA, GPL, not a
   # dependency): best of 50 random starts, three classes, complete cases of
   # the tiny fixture. Classes are matched by their test reference profile.
   ref <- read.csv(test_path("fixtures", "lca_mixing_poLCA_reference.csv"), check.names = FALSE)
   U <- tiny_bin$U[rowSums(tiny_bin$Z) == NCOL(tiny_bin$Z), ]
-  fit <- LCA(dataFormat(U), ncls = 3, mixing = "estimate")
-  expect_equal(fit$mixing, "estimate")
+  fit <- LCA(dataFormat(U), ncls = 3, mixing = "class")
+  expect_equal(fit$mixing, "class")
   expect_true(fit$converge)
   ord <- order(fit$TRP)
   expect_equal(unname(fit$ClassWeight[ord]), ref$w, tolerance = 1e-4)
@@ -614,9 +614,9 @@ test_that("LCA mixing = 'equal' is the default and keeps the fixed weights", {
   expect_error(LCA(tiny_bin, ncls = 3, mixing = "free"), "should be one of")
 })
 
-test_that("LCA mixing = 'estimate' charges C - 1 parameters to the test fit only", {
+test_that("LCA mixing = 'class' charges C - 1 parameters to the test fit only", {
   eq <- LCA(tiny_bin, ncls = 3)
-  es <- LCA(tiny_bin, ncls = 3, mixing = "estimate")
+  es <- LCA(tiny_bin, ncls = 3, mixing = "class")
   expect_equal(es$TestFitIndices$model_df, eq$TestFitIndices$model_df - 2)
   # item fit keeps the per-item count
   expect_equal(es$ItemFitIndices$model_df, eq$ItemFitIndices$model_df)
@@ -629,8 +629,8 @@ test_that("LCA mixing = 'estimate' charges C - 1 parameters to the test fit only
   expect_true(es$elbo >= eq$elbo - 1e-8)
 })
 
-test_that("LCA mixing = 'estimate' prints the weights and predict() applies them", {
-  es <- LCA(tiny_bin, ncls = 3, mixing = "estimate")
+test_that("LCA mixing = 'class' prints the weights and predict() applies them", {
+  es <- LCA(tiny_bin, ncls = 3, mixing = "class")
   expect_output(print(es), "Class Weight \\(estimated\\)")
   eq <- LCA(tiny_bin, ncls = 3)
   expect_no_match(paste(capture.output(print(eq)), collapse = "\n"), "Class Weight")
@@ -641,7 +641,7 @@ test_that("LCA mixing = 'estimate' prints the weights and predict() applies them
   )
 })
 
-test_that("LCA mixing = 'estimate' does not duplicate a dominant pattern", {
+test_that("LCA mixing = 'class' does not duplicate a dominant pattern", {
   # The data of the GridSearch test: one pattern dominates. With equal
   # weights a third class is a duplicate; with estimated weights it is not.
   set.seed(1)
@@ -653,9 +653,31 @@ test_that("LCA mixing = 'estimate' does not duplicate a dominant pattern", {
   colnames(U) <- paste0("Item", 1:6)
   dat <- dataFormat(U)
   expect_true(any(LCA(dat, ncls = 3)$LCD == 0))
-  es <- LCA(dat, ncls = 3, mixing = "estimate")
+  es <- LCA(dat, ncls = 3, mixing = "class")
   expect_true(all(es$LCD > 0))
   expect_true(max(es$ClassWeight) > 0.7)
-  gs <- suppressMessages(GridSearch(dat, max_ncls = 4, fun = "LCA", mixing = "estimate"))
+  gs <- suppressMessages(GridSearch(dat, max_ncls = 4, fun = "LCA", mixing = "class"))
   expect_equal(length(gs$empty_settings), 0)
+})
+
+test_that("LCA() and LRA() share the names of mixing; estimate is deprecated", {
+  fits <- list(
+    class = function(m) LCA(J15S500, ncls = 2, mixing = m, maxiter = 5),
+    rank = function(m) LRA(J15S500, nrank = 2, mixing = m, maxiter = 5)
+  )
+  for (side in names(fits)) {
+    f <- function(m) suppressWarnings(suppressMessages(fits[[side]](m)))
+    a <- f("class")
+    expect_equal(a$mixing, side)
+    expect_identical(f("rank"), a)
+    w <- capture_warnings(old <- suppressMessages(fits[[side]]("estimate")))
+    expect_match(w, paste0("deprecated.*mixing = \"", side, "\""), all = FALSE)
+    expect_identical(old, a)
+    expect_error(f("field"), "should be one of")
+    # a fit stored by 2.3.x
+    p <- predict(a, J15S500)
+    a$mixing <- "estimate"
+    expect_equal(predict(a, J15S500), p)
+    expect_output(print(a), "Weight \\(estimated\\)")
+  }
 })

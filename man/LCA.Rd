@@ -23,7 +23,7 @@ LCA(U, ...)
   beta1 = 1,
   beta2 = 1,
   conf = NULL,
-  mixing = c("equal", "estimate"),
+  mixing = c("equal", "class", "rank"),
   ...
 )
 
@@ -83,12 +83,14 @@ Default is NULL (fully exploratory).}
 \item{mixing}{Binary data only. How the class weights (mixing proportions)
 are treated. \code{"equal"} (default) fixes every class at \eqn{1/C},
 which is the model of Shojima (2022) and reproduces earlier versions.
-\code{"estimate"} updates the weights in the M-step as the mean posterior
+\code{"class"} (or \code{"rank"}, the same thing) updates the weights in the M-step as the mean posterior
 membership, adds \eqn{C - 1} parameters to the test fit indices, and
 returns them in \code{ClassWeight}. Use it when one response pattern
 dominates the data: with equal weights the only way the model can give
 one profile most of the sample is to spend several classes on it, which
-shows up as duplicate columns of \code{IRP} and zeros in \code{LCD}.}
+shows up as duplicate columns of \code{IRP} and zeros in \code{LCD}.
+The value \code{"estimate"} of 2.3.0 means \code{"class"}; it is
+deprecated and will be removed in 3.0.0.}
 
 \item{alpha}{Dirichlet prior parameter for the category profiles
 (nominal data only). Default 1, which leaves the M-step at the plain
@@ -117,7 +119,7 @@ that class (for rated data, of the keyed category).}
 \item{ICRP}{Nominal and rated data only. Item Category Reference Profile:
 for each item, the probability of each category in each class.}
 \item{CA}{Rated data only. The correct answer (key) of each item.}
-\item{mixing}{Binary data only. \code{"equal"} or \code{"estimate"}.}
+\item{mixing}{Binary data only. \code{"equal"} or \code{"class"}.}
 \item{ClassWeight}{Binary data only. The class weights used in the fit:
 \eqn{1/C} each, or the estimated mixing proportions.}
 \item{ItemFitIndices}{Binary data only. Fit indices for each item. See also

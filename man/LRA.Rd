@@ -24,7 +24,7 @@ LRA(U, ...)
   beta1 = 1,
   beta2 = 1,
   conf = NULL,
-  mixing = c("equal", "estimate"),
+  mixing = c("equal", "class", "rank"),
   ...
 )
 
@@ -100,10 +100,11 @@ Default is NULL (fully exploratory).}
 \item{mixing}{Binary data with the isotonic or GTM method only. How the
 rank weights (mixing proportions) are treated. \code{"equal"} (default)
 fixes every rank at \eqn{1/R}, the model of Shojima (2022).
-\code{"estimate"} updates the weights in the M-step as the mean posterior
+\code{"rank"} (or \code{"class"}, the same thing) updates the weights in the M-step as the mean posterior
 membership, adds \eqn{R - 1} parameters to the test fit indices, and
 returns them in \code{RankWeight}. See \code{\link{LCA}} for when this
-matters.}
+matters. The value \code{"estimate"} of 2.3.0 means \code{"rank"}; it is
+deprecated and will be removed in 3.0.0.}
 
 \item{trapezoidal}{Specifies the height of both tails when using a trapezoidal
 prior distribution. Must be less than 1/nrank. The default value is 0, which
@@ -137,7 +138,7 @@ to completion, so this is TRUE unless BIC.check early stopping failed to trigger
 (\code{"isotonic"}, \code{"GTM"} or \code{"SOM"}).}
 \item{mic}{Logical: whether the monotonic increasing constraint was applied.}
 \item{mixing, RankWeight}{Binary data only. \code{"equal"} or
-\code{"estimate"}, and the rank weights used in the fit (\eqn{1/R} each,
+\code{"rank"}, and the rank weights used in the fit (\eqn{1/R} each,
 or the estimated mixing proportions).}
 \item{TRP}{Test Reference Profile vector showing expected scores at each rank.}
 \item{LRD}{Latent Rank Distribution vector showing the number of examinees at each rank.}

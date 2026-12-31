@@ -118,7 +118,7 @@ emclus_isotonic <- function(U, Z, ncls, beta1, beta2, maxiter = 100, mic = FALSE
     }
 
     old_log_w <- log_w
-    if (mixing == "estimate") {
+    if (mixing != "equal") {
       w <- pmax(colMeans(postDist), const)
       w <- w / sum(w)
       log_w <- log(w)

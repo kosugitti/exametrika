@@ -213,7 +213,7 @@ mask_empty_grid_cells <- function(ret, empty, skip_empty) {
 #'  produced duplicate reference profiles, so its fit index describes a
 #'  smaller model. Set to FALSE to choose among all converged settings.
 #' @param ... Additional arguments passed to the analysis function, for
-#'  example \code{mixing = "estimate"} for \code{\link{LCA}} and
+#'  example \code{mixing = "class"} for \code{\link{LCA}} and
 #'  \code{\link{LRA}}
 #'
 #' @return A list containing:
@@ -267,7 +267,7 @@ mask_empty_grid_cells <- function(ret, empty, skip_empty) {
 #' # weights instead of fixing them at 1/C (see ?LCA), and select on the BIC
 #' # of the observed-data log-likelihood
 #' result <- GridSearch(J35S515,
-#'   max_ncls = 8, fun = "LCA", mixing = "estimate",
+#'   max_ncls = 8, fun = "LCA", mixing = "class",
 #'   index = "BIC_elbo"
 #' )
 #' }

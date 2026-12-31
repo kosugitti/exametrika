@@ -127,7 +127,7 @@ test_that("every model returns ICL_exact, NA for GTM and SOM", {
   expect_true(is.finite(rk$ICL_exact))
   expect_true(is.na(Biclustering(J15S500, ncls = 3, nfld = 3, method = "R", estimation = "GTM")$ICL_exact))
   # Estimated class weights enter the assignment term
-  est <- LCA(J15S500, ncls = 3, mixing = "estimate")
+  est <- LCA(J15S500, ncls = 3, mixing = "class")
   expect_true(is.finite(est$ICL_exact))
   expect_false(isTRUE(all.equal(est$ICL_exact, lca$ICL_exact)))
   # Printing shows the row

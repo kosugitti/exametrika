@@ -79,10 +79,12 @@ for binary, ordinal, nominal and rated data:
 * `"field"`: the shares of the items in the fields (new);
 * `"both"`: classes or ranks, and fields (new).
 
-**`mixing = "estimate"` of 2.3.0 is deprecated in `Biclustering()`.** It still
-works, as `"class"` or `"rank"` with a warning, and will be removed in 3.0.0.
-The `mixing` element of the fit holds the new names, so code that compares it
-with `"estimate"` needs a change. `LCA()` and `LRA()` keep `"estimate"`.
+`LCA()` and `LRA()` take the same names: `"equal"`, `"class"` and `"rank"`.
+
+**`mixing = "estimate"` of 2.3.0 is deprecated in all three functions.** It
+still works, as `"class"` or `"rank"` with a warning, and will be removed in
+3.0.0. The `mixing` element of the fit holds the new names, so code that
+compares it with `"estimate"` needs a change.
 
 * An estimated field weight is the mean item membership of the field. It
   matters when the fields are likely to hold very different numbers of items.

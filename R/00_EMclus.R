@@ -27,7 +27,7 @@ emclus <- function(U, Z, ncls, Fil, beta1, beta2, maxiter = 100, mic = FALSE,
   const <- exp(-testlength)
   # Class weights. "equal" keeps every class at 1/C (Shojima, 2022), which
   # is the uniform prior the E-step and the observed-data log-likelihood
-  # carried implicitly before 2.3.0. "estimate" updates them in the M-step
+  # carried implicitly before 2.3.0. "class"/"rank" update them in the M-step
   # as the mean posterior membership, so a class can hold most of the sample
   # without being duplicated.
   w <- rep(1 / ncls, ncls)
@@ -84,7 +84,7 @@ emclus <- function(U, Z, ncls, Fil, beta1, beta2, maxiter = 100, mic = FALSE,
     }
 
     old_log_w <- log_w
-    if (mixing == "estimate") {
+    if (mixing != "equal") {
       # Floor at const so that log(w) stays finite; a class below the floor
       # has lost every respondent anyway.
       w <- pmax(colMeans(postDist), const)

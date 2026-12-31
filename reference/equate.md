@@ -175,8 +175,9 @@ item, the marginal likelihood of its responses under a field of its own
 (the block probabilities integrated out under the prior of the fit, as
 in `ICL_exact`; the Beta or Dirichlet with parameter `alpha`, restricted
 to the ordered region when the fit is isotonic) with the marginal
-likelihood under the existing fields (equal prior weight on each field).
-The respondents enter with their hard assignment, as in `ICL_exact`. A
+likelihood under the existing fields (weighted by the field weights of
+the fit, `1/F` unless it was made with `mixing_field = "estimate"`). The
+respondents enter with their hard assignment, as in `ICL_exact`. A
 positive value says that the item behaves unlike every field of the fit;
 in that case the field it was given is the least bad one, and a new
 field should be considered when the fit is revised. Because a field

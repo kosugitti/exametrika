@@ -53,6 +53,110 @@ on the ELBO scale when started elsewhere.
     matrix `row_softmax()`, which gives bit-identical results and is
     faster.
 
+### Bug fix: ordinal isotonic fits could break their order restriction
+
+**The isotonic estimator of ordinal data, the default of
+`Biclustering(method = "R")` and
+[`LRA()`](https://kosugitti.github.io/exametrika/reference/LRA.md),
+could return ranks that violate the stochastic order it is meant to
+impose, without a warning. Its number of parameters was also too large,
+so AIC, BIC, `BIC_elbo` and the other indices change, and the number of
+ranks or fields they select can change with them.** Estimates and fit
+indices can therefore differ from 2.3.1. Binary data, and the GTM and
+SOM methods, are not affected.
+
+- Order violations. When some categories had almost no responses, as in
+  items that most respondents answer with the lowest category, the dual
+  coordinate ascent could stop away from the optimum, where P(X \>= b)
+  falls from one rank to the next. It is replaced by an interior point
+  method, which reaches the optimum on such tables. A fit whose last
+  M-step does not converge now gives a warning.
+- Number of parameters. Ranks pooled by the order restriction should
+  count as one, but the pooled values agreed only to about 1e-6 while
+  they were compared at ten decimals, so many blocks were counted
+  several times. An isotonic `LRA(J5S1000, nrank = 10)` was charged 116
+  boundary parameters instead of 64. Pooling is now read from the active
+  constraints, and pooled ranks share the same value to the last bit.
+- The estimates themselves barely move on data that follow the order. On
+  data that contradict it, they can change noticeably, and the ELBO can
+  be lower than before because the earlier fit was outside the
+  restriction.
+- [`equate()`](https://kosugitti.github.io/exametrika/reference/equate.md)
+  and `ICL_exact` use the same solver.
+
+### New: estimated field weights in `Biclustering()` (`mixing_field`)
+
+[`Biclustering()`](https://kosugitti.github.io/exametrika/reference/Biclustering.md)
+gains `mixing_field = c("equal", "estimate")` for binary, ordinal,
+nominal and rated data. With `mixing`, which does the same for the
+classes or ranks, the weights of the two sides can be fixed or estimated
+in all four combinations. The default fixes both, and fits that do not
+use the new argument are unchanged.
+
+- `"estimate"` updates the weight of each field as its mean item
+  membership. It matters when the fields are likely to hold very
+  different numbers of items.
+- The F - 1 weights are estimated from the J items, however many
+  respondents there are. BIC, CAIC, `BIC_elbo` and `ICL` therefore
+  charge them log J each, and every other parameter log n as before.
+  `ICL_exact` uses the estimated weights in its field term.
+- The fit returns `mixing_field` and `FieldWeight`, and
+  [`print()`](https://rdrr.io/r/base/print.html) shows the estimated
+  weights.
+- [`equate()`](https://kosugitti.github.io/exametrika/reference/equate.md)
+  places new items under the field weights of the fit.
+  [`M2()`](https://kosugitti.github.io/exametrika/reference/M2.md) takes
+  the field partition as given and does not count the weights.
+
+### New: fit of ordinal biclustering against total-score groups
+
+Ordinal
+[`Biclustering()`](https://kosugitti.github.io/exametrika/reference/Biclustering.md)
+and
+[`Biclustering_IRM()`](https://kosugitti.github.io/exametrika/reference/Biclustering_IRM.md)
+return `TestFitIndicesScore`, and
+[`print()`](https://rdrr.io/r/base/print.html) shows it. Following a
+suggestion by Kojiro Shojima, it carries the benchmark model of binary
+data over to ordinal data. Category k of an item with Q categories
+scores k/Q, the sum of these scores is cut into J + 1 groups for J items
+(up to 0, up to 1, …, up to J), and every item has free category
+probabilities in each group. Items with different numbers of categories
+weigh the same.
+
+- The model enters with its expected log-likelihood given the
+  memberships, as in the binary
+  [`Biclustering()`](https://kosugitti.github.io/exametrika/reference/Biclustering.md).
+  With the ELBO, CFI stayed near .75 for the true model in data
+  simulated after a 20-item scale, against 1.00 without it.
+- It holds NFI, RFI, IFI, TLI, CFI and RMSEA, the number of groups and
+  the smallest group. AIC and BIC are left out on purpose: these indices
+  describe the fit of one model and keep rising with more classes and
+  fields. Use `BIC_elbo` or `ICL` to choose the numbers.
+- With few items, or classes that lie close together, CFI stays below 1
+  even for the true model, on binary data (`TestFitIndices`) as well.
+  The usual cutoffs do not apply; compare models fitted to the same
+  data.
+- `log_lik`, `elbo`, `BIC_elbo` and `ICL` are unchanged.
+
+### Bug fix: degrees of freedom of the ordinal biclustering benchmark
+
+**`TestFitIndices` of ordinal
+[`Biclustering()`](https://kosugitti.github.io/exametrika/reference/Biclustering.md)
+and
+[`Biclustering_IRM()`](https://kosugitti.github.io/exametrika/reference/Biclustering_IRM.md)
+changes.** The benchmark and null models were charged one parameter per
+item and group, while the analysis model was charged (categories - 1)
+per block. All of them now count the free category probabilities.
+
+- AIC, CAIC and BIC shift by the same amount for every model of the same
+  data, so the model they select does not change.
+- The benchmark has one group per response pattern. When its degrees of
+  freedom exceed the chi-square of the null model, it is no yardstick:
+  CFI and RMSEA would both be 0 whatever the model. NFI, RFI, IFI, TLI,
+  CFI and RMSEA are then `NA`, as for nominal data; use
+  `TestFitIndicesScore` or
+  [`add_M2()`](https://kosugitti.github.io/exametrika/reference/add_M2.md).
+
 ### Reference matrices: binary keeps `FRP`, polytomous returns `BCRM` and `BBRM`
 
 The estimated probabilities of a biclustering are a reference matrix; a

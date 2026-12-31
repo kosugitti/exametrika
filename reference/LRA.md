@@ -102,9 +102,9 @@ LRA(
 - method:
 
   Estimation method. One of "isotonic" (order-restricted MAP; rank
-  ordering imposed in the M-step by the Fenchel-dual stochastic-order
-  solver, no filter) or "GTM" (Gaussian Topographic Mapping; filter
-  smoothing). Default is "isotonic".
+  ordering imposed in the M-step by the stochastic-order restriction, no
+  filter) or "GTM" (Gaussian Topographic Mapping; filter smoothing).
+  Default is "isotonic".
 
 - mic:
 

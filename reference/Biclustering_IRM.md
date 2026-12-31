@@ -486,6 +486,12 @@ For ordinal data, the returned list includes:
 
   Overall fit index for the test.
 
+- TestFitIndicesScore:
+
+  Fit indices against total-score groups, see
+  [`Biclustering`](https://kosugitti.github.io/exametrika/reference/Biclustering.md).
+  Since 2.4.0.
+
 - log_lik:
 
   Evidence lower bound of the model (equal to `elbo`).

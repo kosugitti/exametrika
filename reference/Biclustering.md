@@ -33,6 +33,7 @@ Biclustering(
   nstart = 10,
   seed = 1,
   mixing = c("equal", "estimate"),
+  mixing_field = c("equal", "estimate"),
   ...
 )
 
@@ -49,6 +50,7 @@ Biclustering(
   verbose = FALSE,
   alpha = 1,
   mixing = c("equal", "estimate"),
+  mixing_field = c("equal", "estimate"),
   ...
 )
 
@@ -69,6 +71,7 @@ Biclustering(
   nstart = 10,
   seed = 1,
   mixing = c("equal", "estimate"),
+  mixing_field = c("equal", "estimate"),
   ...
 )
 
@@ -84,6 +87,7 @@ Biclustering(
   verbose = FALSE,
   alpha = 1,
   mixing = c("equal", "estimate"),
+  mixing_field = c("equal", "estimate"),
   ...
 )
 ```
@@ -144,10 +148,10 @@ Biclustering(
     pool-adjacent-violators step, which under the default flat prior is
     the exact order-restricted MLE (Ayer et al. 1955); for ordinal data
     it is the stochastic-order-restricted multinomial MAP, reduced to an
-    MLE by treating counts plus Dirichlet pseudocounts as data and
-    solved by a Fenchel-dual algorithm in the framework of El Barmi &
-    Dykstra (1994), who treat multinomial MLE under general convex
-    constraints.
+    MLE by treating counts plus Dirichlet pseudocounts as data (El Barmi
+    & Dykstra 1994) and solved by an interior point method. Ranks pooled
+    by the restriction get exactly the same boundary probability, and
+    AIC, BIC and the other indices count each pooled block once.
 
   - "GTM": the original filter-based smoothing of Shojima (2012).
 
@@ -264,11 +268,30 @@ Biclustering(
   fixes every class at \\1/C\\, the model of Shojima (2022).
   `"estimate"` updates the weights in the M-step as the mean class
   membership, adds \\C - 1\\ parameters to the test fit indices, and
-  returns them in `ClassWeight`. The field weights stay at \\1/F\\. See
+  returns them in `ClassWeight`. The field weights have their own
+  argument, `mixing_field`. See
   [`LCA`](https://kosugitti.github.io/exametrika/reference/LCA.md) for
   when this matters.
   [`M2()`](https://kosugitti.github.io/exametrika/reference/M2.md)
   counts the estimated weights as parameters.
+
+- mixing_field:
+
+  How the field weights are treated, for every response type. `"equal"`
+  (default) fixes every field at \\1/F\\, the model of Shojima (2022).
+  `"estimate"` updates them as the mean field membership and returns
+  them in `FieldWeight`; it can be combined freely with `mixing`. It
+  matters when the fields are likely to hold very different numbers of
+  items. The \\F - 1\\ weights are parameters, but they are estimated
+  from the \\J\\ items however many respondents there are, so BIC, CAIC,
+  `BIC_elbo` and `ICL` charge them \\\log J\\ each and every other
+  parameter \\\log n\\. A field that runs empty keeps a weight near zero
+  and rarely fills again; compare fits with
+  [`GridSearch()`](https://kosugitti.github.io/exametrika/reference/GridSearch.md),
+  which sets such solutions aside. With `conf` the weights are the given
+  shares of the items.
+  [`M2()`](https://kosugitti.github.io/exametrika/reference/M2.md) takes
+  the field partition as given and does not count the field weights.
 
 - alpha:
 
@@ -456,6 +479,15 @@ An object of class "exametrika" and "Biclustering" containing:
   The class weights used in the fit: \\1/C\\ each, or the estimated
   mixing proportions.
 
+- mixing_field:
+
+  `"equal"` or `"estimate"`. Since 2.4.0.
+
+- FieldWeight:
+
+  The field weights used in the fit: \\1/F\\ each, or the estimated
+  mixing proportions. Since 2.4.0.
+
 - SmoothedMembership:
 
   Matrix of smoothed class membership probabilities after filtering
@@ -495,6 +527,16 @@ An object of class "exametrika" and "Biclustering" containing:
 
   Model fit indices for evaluating the quality of the clustering
   solution. For rated data this is the binary (correct/incorrect) layer.
+  For ordinal data the benchmark has one group per response pattern;
+  when almost every pattern is unique it is no yardstick, and NFI to
+  RMSEA are `NA`. AIC, BIC and CAIC still compare models on the same
+  data.
+
+- TestFitIndicesScore:
+
+  Ordinal data only. Fit indices against a benchmark that groups the
+  respondents by total score, as for binary data; see the section on
+  total-score groups in Details. Since 2.4.0.
 
 - TestFitIndices_nominal:
 
@@ -610,6 +652,31 @@ its profiles are drawn from the BCRM: `plot(type = "FRP")` shows the
 expected score of each field along the classes/ranks and
 `plot(type = "FCRP")` the category probabilities. `FRP` is returned for
 polytomous data only for compatibility (the same array as `BCRM`).
+
+**Fit against total-score groups (ordinal data).** For binary data the
+benchmark model groups the respondents by total score, at most J + 1
+groups for J items, and gives every item a free response rate in each
+group. `TestFitIndicesScore` carries this over to ordinal data. Category
+k of an item with Q categories scores k/Q, so that items with different
+numbers of categories weigh the same (with five categories, 0.2, 0.4,
+..., 1). The sum of these scores is cut into J + 1 groups (up to 0, up
+to 1, ..., up to J), and every item has free category probabilities in
+each group. The lowest category scores 1/Q rather than 0, so the lowest
+groups are always empty; empty groups are not counted (`n_group`). Q is
+the highest category observed on the item. With missing responses the
+sum is J times the mean score of the items answered. As for binary data,
+the model enters with its expected log-likelihood given the memberships,
+not with the ELBO, because the benchmark is told the group of every
+respondent. The indices describe how well one model fits. They keep
+rising as classes and fields are added, so they must not be used to
+choose their numbers; use `BIC_elbo` or `ICL` for that. Nor do the usual
+cutoffs apply: with few items, or classes that lie close together, CFI
+stays below 1 even for the true model (about .70 to .86 with 6 items and
+.85 to .94 with 20 in simulated four-category data; lower still for
+binary data and its `TestFitIndices`). Compare models fitted to the same
+data.
+[`add_M2`](https://kosugitti.github.io/exametrika/reference/add_M2.md)
+gives a fit that needs no benchmark.
 
 The confirmatory option allows for pre-specified field assignments,
 which is useful when there is prior knowledge about item groupings or

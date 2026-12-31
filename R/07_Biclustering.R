@@ -176,9 +176,8 @@ build_conf_mat <- function(conf, nitems) {
 #'  \item{CMD/RMD}{Class/Rank Membership Distribution - sum of membership probabilities across examinees}
 #'  \item{FieldMembership}{Matrix showing the probabilities of each item belonging to each field}
 #'  \item{ClassMembership}{Matrix showing the probabilities of each examinee belonging to each class/rank}
-#'  \item{mixing}{\code{"equal"} or \code{"estimate"}.}
+#'  \item{mixing}{Which weights were estimated: \code{"equal"} (none), \code{"class"} or \code{"rank"}, \code{"field"}, or \code{"both"}.}
 #'  \item{ClassWeight}{The class weights used in the fit: \eqn{1/C} each, or the estimated mixing proportions.}
-#'  \item{mixing_field}{\code{"equal"} or \code{"estimate"}. Since 2.4.0.}
 #'  \item{FieldWeight}{The field weights used in the fit: \eqn{1/F} each, or the estimated mixing proportions. Since 2.4.0.}
 #'  \item{SmoothedMembership}{Matrix of smoothed class membership probabilities after filtering}
 #'  \item{FieldEstimated}{Vector of the most likely field assignments for each item}
@@ -372,27 +371,32 @@ Biclustering.default <- function(U, na = NULL, Z = NULL, w = NULL, ...) {
 #' increasing. Default is FALSE.
 #' @param maxiter Maximum number of EM algorithm iterations. Default is 1000.
 #' @param verbose Logical; if TRUE, displays progress during estimation. Default is FALSE.
-#' @param mixing How the class (rank) weights are treated, for binary,
-#'   ordinal, nominal and rated data (the polytomous fits since 2.3.0).
-#'   \code{"equal"} (default) fixes every class at \eqn{1/C}, the model of
-#'   Shojima (2022). \code{"estimate"} updates the weights in the M-step as
-#'   the mean class membership, adds \eqn{C - 1} parameters to the test fit
-#'   indices, and returns them in \code{ClassWeight}. The field weights have
-#'   their own argument, \code{mixing_field}. See \code{\link{LCA}} for when this matters. \code{M2()}
-#'   counts the estimated weights as parameters.
-#' @param mixing_field How the field weights are treated, for every response
-#'   type. \code{"equal"} (default) fixes every field at \eqn{1/F}, the model
-#'   of Shojima (2022). \code{"estimate"} updates them as the mean field
-#'   membership and returns them in \code{FieldWeight}; it can be combined
-#'   freely with \code{mixing}. It matters when the fields are likely to hold
-#'   very different numbers of items. The \eqn{F - 1} weights are parameters,
-#'   but they are estimated from the \eqn{J} items however many respondents
-#'   there are, so BIC, CAIC, \code{BIC_elbo} and \code{ICL} charge them
-#'   \eqn{\log J} each and every other parameter \eqn{\log n}. A field that
-#'   runs empty keeps a weight near zero and rarely fills again; compare fits
-#'   with \code{GridSearch()}, which sets such solutions aside. With
-#'   \code{conf} the weights are the given shares of the items. \code{M2()}
-#'   takes the field partition as given and does not count the field weights.
+#' @param mixing Which mixing weights are estimated from the data. The weights
+#'   not named are fixed at equal shares, the model of Shojima (2022).
+#'   \describe{
+#'     \item{\code{"equal"}}{(default) none: every class at \eqn{1/C} and
+#'       every field at \eqn{1/F}.}
+#'     \item{\code{"class"}, \code{"rank"}}{the shares of the respondents in
+#'       the classes or ranks. The two names mean the same; the fit reports
+#'       the one that suits \code{method}.}
+#'     \item{\code{"field"}}{the shares of the items in the fields (since
+#'       2.4.0).}
+#'     \item{\code{"both"}}{classes or ranks, and fields (since 2.4.0).}
+#'   }
+#'   An estimated weight is the mean membership of its class or field, and is
+#'   returned in \code{ClassWeight} or \code{FieldWeight}. It matters when the
+#'   classes, or the fields, are likely to differ much in size; see
+#'   \code{\link{LCA}}. The \eqn{C - 1} class weights are penalised with
+#'   \eqn{\log n} like every other parameter. The \eqn{F - 1} field weights
+#'   are estimated from the \eqn{J} items however many respondents there are,
+#'   so BIC, CAIC, \code{BIC_elbo} and \code{ICL} charge them \eqn{\log J}. A
+#'   field that runs empty keeps a weight near zero and rarely fills again;
+#'   \code{GridSearch()} sets such solutions aside. With \code{conf} or
+#'   \code{conf_class} the weights are the given shares. \code{M2()} counts
+#'   the class weights as parameters, but takes the field partition as given
+#'   and does not count the field weights. The value \code{"estimate"} of
+#'   2.3.0 means \code{"class"} or \code{"rank"}; it is deprecated and will be
+#'   removed in 3.0.0.
 #' @param beta1 Beta distribution parameter 1 for prior density of field reference matrix. Default is 1.
 #' @param beta2 Beta distribution parameter 2 for prior density of field reference matrix. Default is 1.
 #' @param ... Additional arguments passed to specific methods.
@@ -438,12 +442,12 @@ Biclustering.binary <- function(U,
                                 init = c("auto", "quantile", "ward", "dual", "legacy"),
                                 nstart = 10,
                                 seed = 1,
-                                mixing = c("equal", "estimate"),
-                                mixing_field = c("equal", "estimate"), ...) {
+                                mixing = c("equal", "class", "rank", "field", "both"),
+                                ...) {
   warn_unused_dots(list(...), "Biclustering")
-  mixing <- match.arg(mixing)
-  mixing_field <- match.arg(mixing_field)
-  estimate_v <- mixing_field == "estimate"
+  mixing <- resolve_mixing(mixing, method)
+  estimate_w <- mixing %in% c("class", "rank", "both")
+  estimate_v <- mixing %in% c("field", "both")
   init <- match.arg(init)
   tmp <- U
   U <- tmp$U * tmp$Z
@@ -570,9 +574,9 @@ Biclustering.binary <- function(U,
       }
     }
     # Class weights: 1/C (Shojima, 2022), or estimated in the M-step as the
-    # mean class membership (mixing = "estimate", 2.3.0). Field weights
-    # (log_v): 1/F, or the mean field membership (mixing_field = "estimate",
-    # 2.4.0). With equal weights the lines that touch log_v do not run.
+    # mean class membership (mixing = "class" or "rank", 2.3.0). Field weights
+    # (log_v): 1/F, or the mean field membership (mixing = "field", 2.4.0),
+    # or both. With equal weights the lines that touch log_v do not run.
     # A continued run (after a short screening run) keeps its weights.
     w <- rep(1 / ncls, ncls)
     if (!is.null(log_w0)) {
@@ -621,7 +625,7 @@ Biclustering.binary <- function(U,
       }
 
       old_log_w <- log_w
-      if (mixing == "estimate") {
+      if (estimate_w) {
         # Floor at const so that log(w) stays finite
         w <- pmax(colMeans(clsmemb), const)
         w <- w / sum(w)
@@ -696,7 +700,7 @@ Biclustering.binary <- function(U,
       }
 
       test_log_lik <- sum(cfr * log(PiFR + const) + ffr * log(1 - PiFR + const))
-      if (mixing == "estimate") {
+      if (estimate_w) {
         # The monitored quantity is the expected complete-data log-likelihood;
         # with estimated weights their term is added so that the weight update
         # is part of what has to increase. With equal weights the term is a
@@ -970,7 +974,7 @@ Biclustering.binary <- function(U,
   }
   FitIndices <- TestFit(tmp$U, tmp$Z, test_log_lik, nparam)
   # Estimated class weights are C - 1 parameters of the test
-  n_weight_params <- if (mixing == "estimate") ncls - 1 else 0
+  n_weight_params <- if (estimate_w) ncls - 1 else 0
   FitIndices <- charge_test_params(FitIndices, n_weight_params, nobs)
   # and estimated field weights F - 1, on the scale of the items
   n_field_params <- if (estimate_v) nfld - 1 else 0
@@ -1034,7 +1038,6 @@ Biclustering.binary <- function(U,
     ClassWeight = w,
     # log class weights, read by predict() (see pred_ll_bicl_binary)
     LogPrior = log_w,
-    mixing_field = mixing_field,
     FieldWeight = if (estimate_v) exp(log_v) else rep(1 / nfld, nfld),
     FieldEstimated = fld,
     ClassEstimated = cls,

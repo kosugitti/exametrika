@@ -89,7 +89,7 @@ test_that("chi-square and degrees of freedom match a direct count", {
 test_that("the model log-likelihood does not carry the class weights", {
   d <- suppressMessages(dataFormat(as.data.frame(sim_ordinal()), response.type = "ordinal"))
   fit <- suppressWarnings(suppressMessages(Biclustering(d,
-    ncls = 3, nfld = 2, method = "B", init = "quantile", mixing = "estimate"
+    ncls = 3, nfld = 2, method = "B", init = "quantile", mixing = "class"
   )))
   weights <- sum(fit$ClassMembership %*% fit$LogPrior)
   expect_equal(

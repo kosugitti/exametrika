@@ -22,9 +22,9 @@
 #               model). Missing cells are absent from the counts.
 #   assignment  The class term is sum_c n_c log w_c with the mixing weights of
 #               the fitted model: -n log C when they are fixed at 1/C and the
-#               estimated weights with mixing = "estimate". The field term is
+#               estimated weights if they were estimated. The field term is
 #               -J log F, or sum_f J_f log v_f with the estimated weights of
-#               mixing_field = "estimate" (2.4.0).
+#               mixing = "field" or "both" (2.4.0).
 #   order       For an order-restricted (isotonic) model the prior on the
 #               ranks of one field (or item) is the Dirichlet restricted to
 #               the region R where the upper-cumulative probabilities are

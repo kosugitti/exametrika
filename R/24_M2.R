@@ -14,7 +14,7 @@
 #   pi_jj'(q,q') = (1/C) sum_c rho_{jq|c} rho_{j'q'|c}
 # and the parameters are the category profiles alone, t = C * sum_j (Q_j - 1).
 #
-# A Biclustering fitted with mixing = "estimate" (2.3.0) replaces 1/C by the
+# A Biclustering with estimated class weights (2.3.0) replaces 1/C by the
 # estimated weights w_c in both sums, and the C - 1 free weights join the
 # parameters: d pi / d w_c = (class product of class c) - (that of class C),
 # with w_C = 1 - sum of the others. With fixed weights nothing below changes.
@@ -434,7 +434,7 @@ m2_finish <- function(Xi, e, Delta, nobs, Z, idx) {
 #'  \item{n_param}{Number of model parameters, \code{ncls * sum(ncat - 1)}
 #'    (for a Biclustering, one set per field instead of per item). The class
 #'    proportions are fixed at 1/C and not counted, except for a Biclustering
-#'    fitted with \code{mixing = "estimate"}, where the \code{ncls - 1} free
+#'    fitted with estimated class weights (\code{mixing}), where the \code{ncls - 1} free
 #'    weights are added (since 2.3.0).}
 #'  \item{rank_delta}{Rank of the Jacobian. For \code{ncls >= 3} it falls short
 #'    of \code{n_param} by \code{(ncls - 1)(ncls - 2) / 2} in an LCA, because the
@@ -453,7 +453,7 @@ m2_finish <- function(Xi, e, Delta, nobs, Z, idx) {
 #' a maximum likelihood estimator, nor for order-restricted estimation, whose
 #' limiting distribution is a mixture of chi-squares rather than a single one.
 #'
-#' A Biclustering fitted with \code{mixing = "estimate"} uses the estimated
+#' A Biclustering with estimated class weights (\code{mixing}) uses the estimated
 #' class weights in the margins and counts them as parameters. Under data
 #' generated from such a model with unequal weights, the statistic of the
 #' plain Biclustering (\code{method = "B"}) followed its chi-square reference
@@ -1034,9 +1034,9 @@ m2_from_biclustering <- function(x, verbose = TRUE, gc = TRUE) {
     stop("The fitted object does not carry the response data needed by M2().")
   }
   ncls <- x$n_class
-  # Estimated class weights (mixing = "estimate", 2.3.0) enter the margins and
+  # Estimated class weights (2.3.0) enter the margins and
   # add C - 1 columns to the Jacobian; with fixed weights the path is unchanged.
-  w <- if (identical(x$mixing, "estimate")) as.vector(x$ClassWeight) else NULL
+  w <- if (has_class_weights(x)) as.vector(x$ClassWeight) else NULL
   field <- as.vector(x$FieldEstimated)
   nitems <- length(field)
   maxQ <- dim(x$FRP)[3]

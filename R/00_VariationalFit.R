@@ -35,7 +35,7 @@
 #                     estimated, in which case n_weight = C - 1 counts them)
 #                     and the field weights fixed at 1/F. For a one-mode
 #                     model the field term is absent. With
-#                     mixing_field = "estimate" (2.4.0) the field term is
+#                     estimated field weights (2.4.0) the field term is
 #                     sum_f J_f log v_f, and (F - 1) log J joins the penalty. Since 2.3.0 the sample
 #                     size in the penalty is n for every parameter, as in the
 #                     package's BIC; until 2.2.0 the block parameters of a
@@ -52,8 +52,8 @@
 #                     R/00_ExactICL.R.
 #
 # Mixing proportions are fixed at 1/C (and 1/F) in the E-steps of this package,
-# following the reference implementation, unless mixing = "estimate" (classes)
-# or mixing_field = "estimate" (fields); elbo, log_lik_marginal and ICL use the
+# following the reference implementation, unless the `mixing` argument asks for
+# the class or the field weights to be estimated; elbo, log_lik_marginal and ICL use the
 # same weights.
 
 #' Mean membership as mixing weights, on the log scale
@@ -201,8 +201,7 @@ vb_fit_from_loglik <- function(L_soft, L_hard, clsmemb, fldmemb, fld01, nparam, 
   ncls <- ncol(L_soft)
   nfld <- ncol(fld01)
   # Class prior: uniform 1/C unless the class weights were estimated
-  # (Biclustering mixing = "estimate", 2.3.0). Field prior: 1/F unless
-  # mixing_field = "estimate" (2.4.0).
+  # (2.3.0). Field prior: 1/F unless the field weights were (2.4.0).
   if (is.null(log_prior)) {
     log_prior <- rep(-log(ncls), ncls)
   }

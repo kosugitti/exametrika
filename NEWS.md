@@ -68,25 +68,33 @@ the GTM and SOM methods, are not affected.
   than before because the earlier fit was outside the restriction.
 * `equate()` and `ICL_exact` use the same solver.
 
-## New: estimated field weights in `Biclustering()` (`mixing_field`)
+## New: `Biclustering()` can estimate the field weights (`mixing`)
 
-`Biclustering()` gains `mixing_field = c("equal", "estimate")` for binary,
-ordinal, nominal and rated data. With `mixing`, which does the same for the
-classes or ranks, the weights of the two sides can be fixed or estimated in
-all four combinations. The default fixes both, and fits that do not use the
-new argument are unchanged.
+The `mixing` argument of `Biclustering()` now names the weights to estimate,
+for binary, ordinal, nominal and rated data:
 
-* `"estimate"` updates the weight of each field as its mean item membership.
-  It matters when the fields are likely to hold very different numbers of
-  items.
-* The F - 1 weights are estimated from the J items, however many respondents
-  there are. BIC, CAIC, `BIC_elbo` and `ICL` therefore charge them log J each,
-  and every other parameter log n as before. `ICL_exact` uses the estimated
-  weights in its field term.
-* The fit returns `mixing_field` and `FieldWeight`, and `print()` shows the
-  estimated weights.
+* `"equal"` (default): none, as before;
+* `"class"` or `"rank"`: the shares of the respondents in the classes or ranks
+  (the two names mean the same);
+* `"field"`: the shares of the items in the fields (new);
+* `"both"`: classes or ranks, and fields (new).
+
+**`mixing = "estimate"` of 2.3.0 is deprecated in `Biclustering()`.** It still
+works, as `"class"` or `"rank"` with a warning, and will be removed in 3.0.0.
+The `mixing` element of the fit holds the new names, so code that compares it
+with `"estimate"` needs a change. `LCA()` and `LRA()` keep `"estimate"`.
+
+* An estimated field weight is the mean item membership of the field. It
+  matters when the fields are likely to hold very different numbers of items.
+* The F - 1 field weights are estimated from the J items, however many
+  respondents there are. BIC, CAIC, `BIC_elbo` and `ICL` therefore charge them
+  log J each, and every other parameter log n as before. `ICL_exact` uses the
+  estimated weights in its field term.
+* The fit returns `FieldWeight`, and `print()` shows the estimated weights.
 * `equate()` places new items under the field weights of the fit. `M2()` takes
   the field partition as given and does not count the weights.
+* Fits with the default, and those that estimate the class weights alone, are
+  unchanged.
 
 ## New: fit of ordinal biclustering against total-score groups
 

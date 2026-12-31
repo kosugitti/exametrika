@@ -220,7 +220,7 @@ pred_ll_irp <- function(object, nd) {
   U <- nd$X
   U[is.na(U)] <- 0
   L <- U %*% log(IRP + const) + (Z * (1 - U)) %*% log(1 - IRP + const)
-  # Class weights (2.3.0, mixing = "estimate"). The caller subtracts log(C)
+  # Estimated class weights (2.3.0). The caller subtracts log(C)
   # for the uniform prior, so the weights are added relative to it; with
   # equal weights the two cancel. Fits from earlier versions have no LogPrior.
   if (!is.null(object$LogPrior)) {
@@ -296,7 +296,7 @@ pred_ll_bicl_binary <- function(object, nd) {
   if (any(csr <= 0)) csr <- pmax(csr, const)
   if (any(fsr <= 0)) fsr <- pmax(fsr, const)
   L <- csr %*% log(FRP + const) + fsr %*% log(1 - FRP + const)
-  # Class weights (2.3.0, mixing = "estimate"), relative to the uniform prior
+  # Estimated class weights (2.3.0), relative to the uniform prior
   # the caller subtracts; see pred_ll_irp()
   if (!is.null(object$LogPrior)) {
     L <- sweep(L, 2, object$LogPrior + log(NCOL(FRP)), "+")
@@ -342,10 +342,10 @@ pred_ll_bicl_poly <- function(object, nd) {
     lp <- log(pmax(matrix(FRP[, , q], nrow = nfld, ncol = ncls), 0) + const)
     L <- L + A[, , q] %*% fldmemb %*% lp
   }
-  # Class weights (2.3.0, mixing = "estimate"), relative to the uniform prior
+  # Estimated class weights (2.3.0), relative to the uniform prior
   # the caller subtracts; see pred_ll_irp(). Equal-weight fits are left as
   # they were, to the bit.
-  if (identical(object$mixing, "estimate")) {
+  if (has_class_weights(object)) {
     L <- sweep(L, 2, object$LogPrior + log(ncls), "+")
   }
   return(L)

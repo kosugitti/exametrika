@@ -61,6 +61,43 @@ create_filter_matrix <- function(ncls) {
   return(Fil)
 }
 
+# Mixing weights of Biclustering() ----------------------------------------
+
+#' Resolve the `mixing` argument of Biclustering()
+#'
+#' "class" and "rank" name the same side, the respondents; the value returned
+#' is the one that fits the method. "estimate" (2.3.0) meant the same and is
+#' accepted with a warning until 3.0.0.
+#' @param mixing the argument as given
+#' @param method the method argument ("R"/"Ranklustering" has ranks)
+#' @return "equal", "class", "rank", "field" or "both"
+#' @noRd
+resolve_mixing <- function(mixing, method) {
+  mixing <- match.arg(mixing[1], c("equal", "class", "rank", "field", "both", "estimate"))
+  side <- if (method %in% c("R", "Ranklustering")) "rank" else "class"
+  if (mixing == "estimate") {
+    warning(
+      "mixing = \"estimate\" is deprecated in Biclustering() and will be removed ",
+      "in 3.0.0; use mixing = \"", side, "\".",
+      call. = FALSE
+    )
+  }
+  return(if (mixing %in% c("class", "rank", "estimate")) side else mixing)
+}
+
+#' Were the class (rank) weights of a fit estimated?
+#' "estimate" is the value of LCA(), LRA() and of Biclustering() in 2.3.x.
+#' @noRd
+has_class_weights <- function(x) {
+  return(isTRUE(x$mixing %in% c("class", "rank", "both", "estimate")))
+}
+
+#' Were the field weights of a fit estimated?
+#' @noRd
+has_field_weights <- function(x) {
+  return(isTRUE(x$mixing %in% c("field", "both")))
+}
+
 #' @title Shift polytomous category codes to start at 1
 #' @description
 #' Models whose blocks share category probabilities across items (the

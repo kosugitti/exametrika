@@ -31,8 +31,7 @@ Biclustering(U, ...)
   init = c("auto", "quantile", "ward", "dual", "legacy"),
   nstart = 10,
   seed = 1,
-  mixing = c("equal", "estimate"),
-  mixing_field = c("equal", "estimate"),
+  mixing = c("equal", "class", "rank", "field", "both"),
   ...
 )
 
@@ -47,8 +46,7 @@ Biclustering(U, ...)
   maxiter = 1000,
   verbose = FALSE,
   alpha = 1,
-  mixing = c("equal", "estimate"),
-  mixing_field = c("equal", "estimate"),
+  mixing = c("equal", "class", "rank", "field", "both"),
   ...
 )
 
@@ -67,8 +65,7 @@ Biclustering(U, ...)
   init = c("auto", "quantile", "ward", "legacy"),
   nstart = 10,
   seed = 1,
-  mixing = c("equal", "estimate"),
-  mixing_field = c("equal", "estimate"),
+  mixing = c("equal", "class", "rank", "field", "both"),
   ...
 )
 
@@ -82,8 +79,7 @@ Biclustering(U, ...)
   maxiter = 1000,
   verbose = FALSE,
   alpha = 1,
-  mixing = c("equal", "estimate"),
-  mixing_field = c("equal", "estimate"),
+  mixing = c("equal", "class", "rank", "field", "both"),
   ...
 )
 }
@@ -201,28 +197,32 @@ costs time roughly in proportion.}
 random number stream of the session is left untouched, so the fit is
 reproducible.}
 
-\item{mixing}{How the class (rank) weights are treated, for binary,
-ordinal, nominal and rated data (the polytomous fits since 2.3.0).
-\code{"equal"} (default) fixes every class at \eqn{1/C}, the model of
-Shojima (2022). \code{"estimate"} updates the weights in the M-step as
-the mean class membership, adds \eqn{C - 1} parameters to the test fit
-indices, and returns them in \code{ClassWeight}. The field weights have
-their own argument, \code{mixing_field}. See \code{\link{LCA}} for when this matters. \code{M2()}
-counts the estimated weights as parameters.}
-
-\item{mixing_field}{How the field weights are treated, for every response
-type. \code{"equal"} (default) fixes every field at \eqn{1/F}, the model
-of Shojima (2022). \code{"estimate"} updates them as the mean field
-membership and returns them in \code{FieldWeight}; it can be combined
-freely with \code{mixing}. It matters when the fields are likely to hold
-very different numbers of items. The \eqn{F - 1} weights are parameters,
-but they are estimated from the \eqn{J} items however many respondents
-there are, so BIC, CAIC, \code{BIC_elbo} and \code{ICL} charge them
-\eqn{\log J} each and every other parameter \eqn{\log n}. A field that
-runs empty keeps a weight near zero and rarely fills again; compare fits
-with \code{GridSearch()}, which sets such solutions aside. With
-\code{conf} the weights are the given shares of the items. \code{M2()}
-takes the field partition as given and does not count the field weights.}
+\item{mixing}{Which mixing weights are estimated from the data. The weights
+not named are fixed at equal shares, the model of Shojima (2022).
+\describe{
+\item{\code{"equal"}}{(default) none: every class at \eqn{1/C} and
+every field at \eqn{1/F}.}
+\item{\code{"class"}, \code{"rank"}}{the shares of the respondents in
+the classes or ranks. The two names mean the same; the fit reports
+the one that suits \code{method}.}
+\item{\code{"field"}}{the shares of the items in the fields (since
+2.4.0).}
+\item{\code{"both"}}{classes or ranks, and fields (since 2.4.0).}
+}
+An estimated weight is the mean membership of its class or field, and is
+returned in \code{ClassWeight} or \code{FieldWeight}. It matters when the
+classes, or the fields, are likely to differ much in size; see
+\code{\link{LCA}}. The \eqn{C - 1} class weights are penalised with
+\eqn{\log n} like every other parameter. The \eqn{F - 1} field weights
+are estimated from the \eqn{J} items however many respondents there are,
+so BIC, CAIC, \code{BIC_elbo} and \code{ICL} charge them \eqn{\log J}. A
+field that runs empty keeps a weight near zero and rarely fills again;
+\code{GridSearch()} sets such solutions aside. With \code{conf} or
+\code{conf_class} the weights are the given shares. \code{M2()} counts
+the class weights as parameters, but takes the field partition as given
+and does not count the field weights. The value \code{"estimate"} of
+2.3.0 means \code{"class"} or \code{"rank"}; it is deprecated and will be
+removed in 3.0.0.}
 
 \item{alpha}{Dirichlet distribution concentration parameter for prior density of field reference probabilities. Default is 1.}
 }
@@ -299,9 +299,8 @@ violation. Drawn by \code{plot(type = "RankUpShift")}.}
 \item{CMD/RMD}{Class/Rank Membership Distribution - sum of membership probabilities across examinees}
 \item{FieldMembership}{Matrix showing the probabilities of each item belonging to each field}
 \item{ClassMembership}{Matrix showing the probabilities of each examinee belonging to each class/rank}
-\item{mixing}{\code{"equal"} or \code{"estimate"}.}
+\item{mixing}{Which weights were estimated: \code{"equal"} (none), \code{"class"} or \code{"rank"}, \code{"field"}, or \code{"both"}.}
 \item{ClassWeight}{The class weights used in the fit: \eqn{1/C} each, or the estimated mixing proportions.}
-\item{mixing_field}{\code{"equal"} or \code{"estimate"}. Since 2.4.0.}
 \item{FieldWeight}{The field weights used in the fit: \eqn{1/F} each, or the estimated mixing proportions. Since 2.4.0.}
 \item{SmoothedMembership}{Matrix of smoothed class membership probabilities after filtering}
 \item{FieldEstimated}{Vector of the most likely field assignments for each item}

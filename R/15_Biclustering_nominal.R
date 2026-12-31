@@ -32,13 +32,12 @@ Biclustering.nominal <- function(U,
                                  maxiter = 1000,
                                  verbose = FALSE,
                                  alpha = 1,
-                                 mixing = c("equal", "estimate"),
-                                 mixing_field = c("equal", "estimate"), ...) {
+                                 mixing = c("equal", "class", "rank", "field", "both"),
+                                 ...) {
   warn_unused_dots(list(...), "Biclustering")
-  mixing <- match.arg(mixing)
-  estimate_w <- mixing == "estimate"
-  mixing_field <- match.arg(mixing_field)
-  estimate_v <- mixing_field == "estimate"
+  mixing <- resolve_mixing(mixing, method)
+  estimate_w <- mixing %in% c("class", "rank", "both")
+  estimate_v <- mixing %in% c("field", "both")
   # Nominal categories have no order, so there is no Ranklustering: accept
   # the spelling of the other methods and refuse "R" by name
   if (!method %in% c("B", "Biclustering")) {
@@ -158,9 +157,9 @@ Biclustering.nominal <- function(U,
   )] <- 1
 
   # Class weights: 1/C (Shojima, 2022), or estimated in the M-step as the mean
-  # class membership (mixing = "estimate", 2.3.0), as in the binary
+  # class membership (mixing = "class", 2.3.0), as in the binary
   # Biclustering. Field weights: 1/F, or the mean field membership
-  # (mixing_field = "estimate", 2.4.0). With equal weights none of the lines
+  # (mixing = "field" or "both", 2.4.0). With equal weights none of the lines
   # that touch log_w or log_v runs, so the fit is unchanged to the bit.
   log_w <- rep(-log(ncls), ncls)
   log_v <- rep(-log(nfld), nfld)
@@ -410,7 +409,6 @@ Biclustering.nominal <- function(U,
     ClassWeight = w,
     # log class weights, read by predict() (see pred_ll_bicl_poly)
     LogPrior = log(w),
-    mixing_field = mixing_field,
     FieldWeight = if (estimate_v) exp(log_v) else rep(1 / nfld, nfld),
     FieldEstimated = fld,
     ClassEstimated = cls,

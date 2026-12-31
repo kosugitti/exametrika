@@ -70,14 +70,12 @@ Biclustering.ordinal <- function(U,
                                  init = c("auto", "quantile", "ward", "legacy"),
                                  nstart = 10,
                                  seed = 1,
-                                 mixing = c("equal", "estimate"),
-                                 mixing_field = c("equal", "estimate"),
+                                 mixing = c("equal", "class", "rank", "field", "both"),
                                  ...) {
   warn_unused_dots(list(...), "Biclustering")
-  mixing <- match.arg(mixing)
-  estimate_w <- mixing == "estimate"
-  mixing_field <- match.arg(mixing_field)
-  estimate_v <- mixing_field == "estimate"
+  mixing <- resolve_mixing(mixing, method)
+  estimate_w <- mixing %in% c("class", "rank", "both")
+  estimate_v <- mixing %in% c("field", "both")
   tmp <- U
   # Codes are shifted, not renumbered per item: a field's items share the
   # block probabilities, so category q must mean the same on every item.
@@ -230,9 +228,9 @@ Biclustering.ordinal <- function(U,
   # The EM from one set of starting values (field membership and block
   # probabilities); run once per start requested by `init`.
   # Class weights: 1/C (Shojima, 2022), or estimated in the M-step as the mean
-  # class membership (mixing = "estimate", 2.3.0), as in the binary
+  # class membership (mixing = "class" or "rank", 2.3.0), as in the binary
   # Biclustering. Field weights: 1/F, or the mean field membership
-  # (mixing_field = "estimate", 2.4.0). With equal weights none of the lines
+  # (mixing = "field" or "both", 2.4.0). With equal weights none of the lines
   # below that touch log_w or log_v runs, so the fit is unchanged to the bit.
   run_em <- function(fldmemb, BCRM, BBRM, maxit = maxemt, quiet = FALSE,
                      log_w = rep(-log(ncls), ncls),
@@ -813,7 +811,6 @@ Biclustering.ordinal <- function(U,
     ClassWeight = w,
     # log class weights, read by predict() (see pred_ll_bicl_poly)
     LogPrior = log(w),
-    mixing_field = mixing_field,
     FieldWeight = if (estimate_v) exp(log_v) else rep(1 / nfld, nfld),
     FieldEstimated = fld,
     ClassEstimated = cls,

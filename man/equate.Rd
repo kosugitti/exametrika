@@ -115,7 +115,7 @@ block probabilities integrated out under the prior of the fit, as in
 \code{ICL_exact}; the Beta or Dirichlet with parameter \code{alpha}, restricted to
 the ordered region when the fit is isotonic) with the marginal likelihood
 under the existing fields (weighted by the field weights of the fit,
-\code{1/F} unless it was made with \code{mixing_field = "estimate"}). The
+\code{1/F} unless they were estimated). The
 respondents enter with their hard assignment, as in \code{ICL_exact}. A
 positive value says that the item behaves unlike every field of the fit;
 in that case the field it was given is the least bad one, and a new field

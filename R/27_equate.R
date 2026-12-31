@@ -51,7 +51,7 @@
 #' `ICL_exact`; the Beta or Dirichlet with parameter `alpha`, restricted to
 #' the ordered region when the fit is isotonic) with the marginal likelihood
 #' under the existing fields (weighted by the field weights of the fit,
-#' `1/F` unless it was made with `mixing_field = "estimate"`). The
+#' `1/F` unless they were estimated). The
 #' respondents enter with their hard assignment, as in `ICL_exact`. A
 #' positive value says that the item behaves unlike every field of the fit;
 #' in that case the field it was given is the least bad one, and a new field
@@ -184,8 +184,8 @@ equate.exametrika <- function(fit, newdata, na = NULL, maxiter = 100, tol = 1e-6
   if (bicl) {
     P <- eq_block_array(fit)
     logP <- log(pmax(P, 0) + const)
-    # Field weights of the fit: 1/F, or estimated (mixing_field, 2.4.0)
-    log_v <- if (identical(fit$mixing_field, "estimate")) {
+    # Field weights of the fit: 1/F, or estimated (mixing = "field" or "both", 2.4.0)
+    log_v <- if (has_field_weights(fit)) {
       log(as.vector(fit$FieldWeight))
     } else {
       NULL

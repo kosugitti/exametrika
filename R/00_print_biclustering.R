@@ -27,7 +27,7 @@ print_biclustering_case <- function(x, digits) {
     paste("Latent", x$msg, "Distribution"),
     paste(x$msg, "Membership Distribution")
   )
-  if (identical(x$mixing, "estimate")) {
+  if (has_class_weights(x)) {
     y <- rbind(y, x$ClassWeight)
     rownames(y)[nrow(y)] <- paste(x$msg, "Weight (estimated)")
   }
@@ -97,7 +97,7 @@ print_rated_biclustering_case <- function(x, digits) {
     paste("Latent", x$msg, "Distribution"),
     paste(x$msg, "Membership Distribution")
   )
-  if (identical(x$mixing, "estimate")) {
+  if (has_class_weights(x)) {
     y <- rbind(y, x$ClassWeight)
     rownames(y)[nrow(y)] <- paste(x$msg, "Weight (estimated)")
   }
@@ -167,7 +167,7 @@ print_nominal_biclustering_case <- function(x, digits, fit_indices = "both") {
     paste("Latent", x$msg, "Distribution"),
     paste(x$msg, "Membership Distribution")
   )
-  if (identical(x$mixing, "estimate")) {
+  if (has_class_weights(x)) {
     y <- rbind(y, x$ClassWeight)
     rownames(y)[nrow(y)] <- paste(x$msg, "Weight (estimated)")
   }
@@ -230,7 +230,7 @@ print_ordinal_biclustering_case <- function(x, digits, fit_indices = "both") {
     paste("Latent", x$msg, "Distribution"),
     paste(x$msg, "Membership Distribution")
   )
-  if (identical(x$mixing, "estimate")) {
+  if (has_class_weights(x)) {
     y <- rbind(y, x$ClassWeight)
     rownames(y)[nrow(y)] <- paste(x$msg, "Weight (estimated)")
   }
@@ -317,7 +317,7 @@ print_irm_case <- function(x, digits) {
 #' @param x fitted biclustering
 #' @noRd
 add_field_weight <- function(y, x) {
-  if (!identical(x$mixing_field, "estimate")) {
+  if (!has_field_weights(x)) {
     return(y)
   }
   y <- rbind(y, x$FieldWeight)

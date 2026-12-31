@@ -1,4 +1,4 @@
-# mixing = c("equal", "estimate") for the polytomous Biclustering (2.3.0):
+# Estimated class weights (mixing = "class" / "rank") of the polytomous Biclustering:
 # ordinal (isotonic / GTM / plain), nominal and rated. Class side only; the
 # field weights stay at 1/F. The equal-weight fits are pinned elsewhere
 # (fixtures and earlier results), so here the equal path is only checked for
@@ -38,12 +38,12 @@ test_that("ordinal Biclustering: equal is the default and returns 1/C", {
   expect_error(qfit(dat, ncls = 3, nfld = 2, mixing = "free"), "should be one of")
 })
 
-test_that("ordinal Ranklustering mixing = 'estimate' works with isotonic and GTM", {
+test_that("ordinal Ranklustering mixing = 'rank' works with isotonic and GTM", {
   dat <- mix_data()
   for (est in c("isotonic", "GTM")) {
     eq <- qfit(dat, ncls = 3, nfld = 2, method = "R", estimation = est, nstart = 0)
-    es <- qfit(dat, ncls = 3, nfld = 2, method = "R", estimation = est, nstart = 0, mixing = "estimate")
-    expect_equal(es$mixing, "estimate")
+    es <- qfit(dat, ncls = 3, nfld = 2, method = "R", estimation = est, nstart = 0, mixing = "rank")
+    expect_equal(es$mixing, "rank")
     expect_equal(sum(es$ClassWeight), 1)
     expect_true(all(es$ClassWeight > 0))
     expect_equal(es$LogPrior, log(es$ClassWeight))
@@ -61,7 +61,7 @@ test_that("ordinal Ranklustering mixing = 'estimate' works with isotonic and GTM
 
 test_that("unequal classes get unequal weights and the isotonic order holds", {
   dat <- mix_data()
-  es <- qfit(dat, ncls = 3, nfld = 2, method = "R", nstart = 0, mixing = "estimate")
+  es <- qfit(dat, ncls = 3, nfld = 2, method = "R", nstart = 0, mixing = "rank")
   # the generating sizes are 150 : 60 : 30
   expect_gt(es$ClassWeight[1], es$ClassWeight[3])
   expect_true(es$SOACflg || es$WOACflg)
@@ -70,7 +70,7 @@ test_that("unequal classes get unequal weights and the isotonic order holds", {
 
 test_that("plain ordinal Biclustering and mic carry the weights along", {
   dat <- mix_data()
-  es <- qfit(dat, ncls = 3, nfld = 2, method = "B", nstart = 0, mic = TRUE, mixing = "estimate")
+  es <- qfit(dat, ncls = 3, nfld = 2, method = "B", nstart = 0, mic = TRUE, mixing = "class")
   expect_equal(sum(es$ClassWeight), 1)
   # mic reorders the classes; the weights must follow them
   expect_equal(unname(es$ClassWeight), unname(colMeans(es$ClassMembership)), tolerance = 0.02)
@@ -79,13 +79,13 @@ test_that("plain ordinal Biclustering and mic carry the weights along", {
 test_that("with conf_class the estimated weights are the given class shares", {
   dat <- mix_data()
   cc <- rep(1:3, c(120, 80, 40))
-  es <- qfit(dat, ncls = 3, nfld = 2, method = "R", conf_class = cc, mixing = "estimate")
+  es <- qfit(dat, ncls = 3, nfld = 2, method = "R", conf_class = cc, mixing = "rank")
   expect_equal(unname(es$ClassWeight), c(120, 80, 40) / 240)
 })
 
-test_that("nominal and rated Biclustering accept mixing = 'estimate'", {
+test_that("nominal and rated Biclustering accept mixing = 'rank'", {
   nom <- mix_data("nominal")
-  es <- qfit(nom, ncls = 3, nfld = 2, mixing = "estimate")
+  es <- qfit(nom, ncls = 3, nfld = 2, mixing = "class")
   eq <- qfit(nom, ncls = 3, nfld = 2)
   expect_s3_class(es, "nominalBiclustering")
   expect_equal(sum(es$ClassWeight), 1)
@@ -99,9 +99,9 @@ test_that("nominal and rated Biclustering accept mixing = 'estimate'", {
 
 test_that("rated Biclustering sorts the weights with the classes", {
   skip_on_cran()
-  es <- qfit(J21S300, ncls = 3, nfld = 3, method = "R", mixing = "estimate")
+  es <- qfit(J21S300, ncls = 3, nfld = 3, method = "R", mixing = "rank")
   expect_s3_class(es, "ratedBiclustering")
-  expect_equal(es$mixing, "estimate")
+  expect_equal(es$mixing, "rank")
   expect_equal(sum(es$ClassWeight), 1)
   expect_equal(unname(es$ClassWeight), unname(colMeans(es$ClassMembership)), tolerance = 0.01)
   expect_output(print(es), "Rank Weight \\(estimated\\)")
@@ -121,7 +121,7 @@ m2_mix_data <- function() {
 }
 
 test_that("M2() counts the estimated class weights", {
-  es <- qfit(m2_mix_data(), ncls = 3, nfld = 2, method = "B", init = "quantile", mixing = "estimate")
+  es <- qfit(m2_mix_data(), ncls = 3, nfld = 2, method = "B", init = "quantile", mixing = "class")
   m_es <- M2(es, verbose = FALSE)
   # 2 fields x 2 free categories x 3 classes, plus 2 free weights
   expect_equal(m_es$n_param, 14)
@@ -167,7 +167,7 @@ test_that("add_M2() works on an estimated-weight fit and equal M2 is unchanged i
   skip_on_cran()
   dat <- m2_mix_data()
   eq <- qfit(dat, ncls = 3, nfld = 2, method = "B", nstart = 0)
-  es <- qfit(dat, ncls = 3, nfld = 2, method = "B", nstart = 0, mixing = "estimate")
+  es <- qfit(dat, ncls = 3, nfld = 2, method = "B", nstart = 0, mixing = "class")
   expect_equal(M2(es, verbose = FALSE)$n_param, M2(eq, verbose = FALSE)$n_param + 2)
   fit <- add_M2(es, verbose = FALSE)
   expect_false(is.null(fit$TestFitIndicesM2))

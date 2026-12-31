@@ -62,7 +62,7 @@ a field partition treated as given, missing data).}
 \item{n_param}{Number of model parameters, \code{ncls * sum(ncat - 1)}
 (for a Biclustering, one set per field instead of per item). The class
 proportions are fixed at 1/C and not counted, except for a Biclustering
-fitted with \code{mixing = "estimate"}, where the \code{ncls - 1} free
+fitted with estimated class weights (\code{mixing}), where the \code{ncls - 1} free
 weights are added (since 2.3.0).}
 \item{rank_delta}{Rank of the Jacobian. For \code{ncls >= 3} it falls short
 of \code{n_param} by \code{(ncls - 1)(ncls - 2) / 2} in an LCA, because the
@@ -95,7 +95,7 @@ hold for filter-based estimation (GTM), which is a regularisation rather than
 a maximum likelihood estimator, nor for order-restricted estimation, whose
 limiting distribution is a mixture of chi-squares rather than a single one.
 
-A Biclustering fitted with \code{mixing = "estimate"} uses the estimated
+A Biclustering with estimated class weights (\code{mixing}) uses the estimated
 class weights in the margins and counts them as parameters. Under data
 generated from such a model with unequal weights, the statistic of the
 plain Biclustering (\code{method = "B"}) followed its chi-square reference

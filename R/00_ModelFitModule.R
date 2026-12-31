@@ -68,7 +68,7 @@ assign_last <- function(arr, q, value) {
 #' @title Charge test-level parameters to the test fit indices
 #' @description
 #' `ItemFit()` counts parameters per item, so a parameter that belongs to the
-#' test as a whole (the C - 1 free class weights when `mixing = "estimate"`)
+#' test as a whole (the C - 1 free class weights when they are estimated)
 #' has no item to sit on. This takes it off the test degrees of freedom and
 #' recomputes the indices that depend on them; the item indices are untouched.
 #' @param test A `ModelFit` list as returned in `ItemFit()$test`

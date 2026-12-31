@@ -35,10 +35,9 @@ Biclustering.rated <- function(U,
                                maxiter = 1000,
                                verbose = FALSE,
                                alpha = 1,
-                               mixing = c("equal", "estimate"),
-                               mixing_field = c("equal", "estimate"), ...) {
-  mixing <- match.arg(mixing)
-  mixing_field <- match.arg(mixing_field)
+                               mixing = c("equal", "class", "rank", "field", "both"),
+                               ...) {
+  mixing <- resolve_mixing(mixing, method)
   tmp <- U
   nobs <- NROW(tmp$Q)
   nitems <- NCOL(tmp$Q)
@@ -59,7 +58,6 @@ Biclustering.rated <- function(U,
     verbose = verbose,
     alpha = alpha,
     mixing = mixing,
-    mixing_field = mixing_field,
     ...
   )
 
@@ -245,7 +243,6 @@ Biclustering.rated <- function(U,
     ClassWeight = class_weight,
     # log class weights, read by predict() (see pred_ll_bicl_poly)
     LogPrior = log(class_weight),
-    mixing_field = mixing_field,
     FieldWeight = ret_nom$FieldWeight,
     FieldEstimated = fld,
     ClassEstimated = cls,

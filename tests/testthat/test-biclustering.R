@@ -388,15 +388,15 @@ test_that("estimation argument rejects unknown values", {
   )
 })
 
-### mixing = "estimate" (2.3.0): class side only
-test_that("Biclustering mixing = 'estimate' estimates the class weights only", {
+### mixing = "class" (2.3.0): class side only
+test_that("Biclustering mixing = 'class' estimates the class weights only", {
   skip_on_cran()
   tmp <- dataFormat(J35S515)
   eq <- Biclustering(tmp, ncls = 3, nfld = 3)
   expect_equal(eq$mixing, "equal")
   expect_equal(unname(eq$ClassWeight), rep(1 / 3, 3))
-  es <- Biclustering(tmp, ncls = 3, nfld = 3, mixing = "estimate")
-  expect_equal(es$mixing, "estimate")
+  es <- Biclustering(tmp, ncls = 3, nfld = 3, mixing = "class")
+  expect_equal(es$mixing, "class")
   expect_equal(sum(es$ClassWeight), 1)
   expect_true(all(es$ClassWeight > 0))
   expect_equal(es$LogPrior, log(es$ClassWeight))
@@ -412,12 +412,12 @@ test_that("Biclustering mixing = 'estimate' estimates the class weights only", {
   expect_error(Biclustering(tmp, ncls = 3, nfld = 3, mixing = "free"), "should be one of")
 })
 
-test_that("Ranklustering mixing = 'estimate' works with isotonic and GTM", {
+test_that("Ranklustering mixing = 'rank' works with isotonic and GTM", {
   skip_on_cran()
   tmp <- dataFormat(J35S515)
   for (est in c("isotonic", "GTM")) {
     eq <- Biclustering(tmp, ncls = 3, nfld = 3, method = "R", estimation = est)
-    es <- Biclustering(tmp, ncls = 3, nfld = 3, method = "R", estimation = est, mixing = "estimate")
+    es <- Biclustering(tmp, ncls = 3, nfld = 3, method = "R", estimation = est, mixing = "rank")
     expect_equal(sum(es$ClassWeight), 1)
     expect_equal(es$TestFitIndices$model_df, eq$TestFitIndices$model_df - 2)
     expect_output(print(es), "Rank Weight \\(estimated\\)")
@@ -427,7 +427,7 @@ test_that("Ranklustering mixing = 'estimate' works with isotonic and GTM", {
   }
 })
 
-test_that("Biclustering mixing = 'estimate' does not duplicate a dominant pattern", {
+test_that("Biclustering mixing = 'class' does not duplicate a dominant pattern", {
   set.seed(1)
   U <- rbind(
     matrix(0L, nrow = 500, ncol = 6),
@@ -437,7 +437,7 @@ test_that("Biclustering mixing = 'estimate' does not duplicate a dominant patter
   colnames(U) <- paste0("Item", 1:6)
   dat <- dataFormat(U)
   eq <- suppressWarnings(Biclustering(dat, ncls = 3, nfld = 2))
-  es <- suppressWarnings(Biclustering(dat, ncls = 3, nfld = 2, mixing = "estimate", maxiter = 3000))
+  es <- suppressWarnings(Biclustering(dat, ncls = 3, nfld = 2, mixing = "class", maxiter = 3000))
   expect_true(any(eq$LCD == 0))
   expect_true(all(es$LCD > 0))
   expect_true(max(es$ClassWeight) > 0.7)
@@ -465,7 +465,7 @@ test_that("small data: estimation, order and mixing of the binary fits", {
     nparam_gtm - nparam_iso
   )
 
-  est <- fit(method = "B", mixing = "estimate")
+  est <- fit(method = "B", mixing = "class")
   expect_equal(sum(est$ClassWeight), 1)
   expect_equal(est$LogPrior, log(est$ClassWeight))
   expect_equal(
